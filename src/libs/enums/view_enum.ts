@@ -1,4 +1,5 @@
-// View qaysi turdagi narsaga tegishli ekanini bildiradi. Hozircha faqat PRODUCT (kelajakda boshqa turlar qo'shilishi mumkin).
+// View qaysi turdagi narsaga tegishli: mahsulot yoki xizmat.
 export enum ViewGroup {
   PRODUCT = "PRODUCT",
+  SERVICE = "SERVICE",
 }
