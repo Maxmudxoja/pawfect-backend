@@ -8,6 +8,7 @@ import uploader from "./libs/utils/uploader";
 import memberController from "./controllers/member_controller";
 import productController from "./controllers/product_controller";
 import orderController from "./controllers/order_controller";
+import petController from "./controllers/pet_controller";
 
 /** MEMBER */
 // router objectiga GET /member/restaurant so'rovi kelsa memberController.getRestaurant ishga tushadi:
@@ -89,5 +90,40 @@ router.post(
   memberController.verifyAuth,
   orderController.updateOrder,
 );
+
+/** Pet */
+
+// POST /pet/create kelsa: 1) verifyAuth userni tekshiradi,
+// 2) uploader("pets") multer middleware "petImage" nomli bitta faylni ./uploads/pets ga saqlab req.file ga qo'yadi,
+// 3) createPet req.body dan faqat ruxsat etilgan maydonlarni olib, ownerId = req.member._id bilan yangi pet yaratadi (201).
+router.post(
+  "/pet/create",
+  memberController.verifyAuth,
+  uploader("pets").single("petImage"),
+  petController.createPet,
+);
+
+// GET /pet/my kelsa verifyAuth userni tekshiradi, keyin getMyPets faqat shu userning
+// ACTIVE pet'larini createdAt bo'yicha (yangisi oldin) qaytaradi.
+router.get("/pet/my", memberController.verifyAuth, petController.getMyPets);
+
+// GET /pet/:id kelsa verifyAuth userni tekshiradi, keyin getPet id bo'yicha bitta pet'ni qaytaradi.
+// Pet boshqa userniki, DELETE bo'lgan yoki id noto'g'ri bo'lsa 404.
+// DIQQAT: bu route /pet/my dan KEYIN turishi shart, aks holda "my" so'zi :id sifatida ushlanib qoladi.
+router.get("/pet/:id", memberController.verifyAuth, petController.getPet);
+
+// POST /pet/update kelsa: 1) verifyAuth userni tekshiradi, 2) uploader("pets") yangi rasm bo'lsa saqlaydi,
+// 3) updatePet body'dagi _id bo'yicha shu userning ACTIVE pet'ini yangilaydi.
+// petCareNotes, petVaccinations, ownerId, petStatus body'da kelsa ham e'tiborsiz qoldiriladi.
+router.post(
+  "/pet/update",
+  memberController.verifyAuth,
+  uploader("pets").single("petImage"),
+  petController.updatePet,
+);
+
+// POST /pet/delete kelsa verifyAuth userni tekshiradi, keyin removePet body'dagi petId bo'yicha
+// shu userning pet'ini soft delete qiladi (petStatus = DELETE, bazadan o'chmaydi).
+router.post("/pet/delete", memberController.verifyAuth, petController.removePet);
 
 export default router;
