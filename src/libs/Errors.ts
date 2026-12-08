@@ -12,6 +12,7 @@ export enum HttpCode {
   INTERNAL_SERVER_ERROR = 500,
   NOT_MODIFIED = 304,
   CONFLICT = 409,
+  PAYLOAD_TOO_LARGE = 413,
 }
 
 // Clientga qaytariladigan tayyor xato xabarlari.
@@ -25,6 +26,10 @@ export enum Message {
   FORBIDDEN = "Forbidden !",
   NOT_FOUND = "Not Found !",
   INTERNAL_SERVER_ERROR = "Internal Server Error !",
+  INVALID_JSON = "Request body is not valid JSON !",
+  PAYLOAD_TOO_LARGE = "Request body is too large !",
+  ROUTE_NOT_FOUND = "Requested API path not found !",
+  PAGE_NOT_FOUND = "Page not found !",
 
   // Member (auth) ga oid xabarlar.
   NO_MEMBER_NICK = "No member with this nickname !",

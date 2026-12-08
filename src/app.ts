@@ -8,6 +8,7 @@ import routerAdmin from "./router-admin";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import { MORGAN_FORMAT, authCookieOptions } from "./libs/config";
+import { errorHandler, notFoundHandler } from "./libs/utils/errorHandlers";
 
 import session from "express-session";
 import ConnectMongoDB from "connect-mongodb-session";
@@ -96,6 +97,13 @@ app.set(`view engine`, `ejs`);
 // /admin bilan boshlanadigan so'rovlar routerAdmin ga, qolgan hammasi router ga yo'naltiriladi.
 app.use(`/admin`, routerAdmin); //BSSR: EJS
 app.use(`/`, router); // SPA:REACT
+
+/** 5-ERRORS **/
+// Hech bir route mos kelmasa 404, keyin umumiy xato ushlagich (buzilgan JSON -> 400, kutilmagan -> 500).
+// Ikkalasi ham JSON (admin HTML sahifalari uchun alert) qaytaradi, stack trace faqat server log'ida.
+app.use(notFoundHandler);
+app.use(errorHandler);
+
 // CLIENT_URLS ("http://localhost:3000,http://localhost:5173") ni ro'yxatga aylantiradi: bo'shliqlar va oxirgi "/" olib tashlanadi.
 // CLIENT_URLS berilmagan yoki bo'sh bo'lsa — default http://localhost:3000.
 function parseClientUrls(value: string | undefined): string[] {
