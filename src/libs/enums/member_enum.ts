@@ -1,7 +1,7 @@
-// Member turi: oddiy foydalanuvchi (USER) yoki restoran egasi/admin (RESTAURANT).
+// Member turi: oddiy foydalanuvchi, ya'ni uy hayvoni egasi (USER) yoki pet shop egasi/admin (SHOP).
 export enum MemberType {
-  USER = `USER`,
-  RESTAURANT = `RESTAURANT`,
+  USER = "USER",
+  SHOP = "SHOP",
 }
 
 // Member holati: ACTIVE = faol, BLOCK = bloklangan (login qila olmaydi), DELETE = o'chirilgan.

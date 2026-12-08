@@ -58,7 +58,7 @@ restaurantController.processSignup = async (
 
     const newMember: MemberInput = req.body;
     newMember.memberImage = file?.path.replace(/\\/g, "/");
-    newMember.memberType = MemberType.RESTAURANT;
+    newMember.memberType = MemberType.SHOP;
     const result = await memberService.processSignup(newMember);
 
     req.session.member = result;
@@ -169,7 +169,7 @@ restaurantController.verifyRestaurant = (
 ) => {
   console.log("Verify Restaurant");
 
-  if (req.session?.member?.memberType === MemberType.RESTAURANT) {
+  if (req.session?.member?.memberType === MemberType.SHOP) {
     req.member = req.session.member;
     next();
   } else {

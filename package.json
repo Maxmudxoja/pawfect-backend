@@ -1,7 +1,7 @@
 {
-  "name": "burak",
+  "name": "petshop-backend",
   "version": "1.0.0",
-  "description": "This is burak project backend",
+  "description": "Pet shop + grooming booking backend (Burak modification)",
   "main": "src/server.ts",
   "scripts": {
     "start": "ts-node src/server.ts",

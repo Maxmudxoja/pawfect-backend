@@ -9,7 +9,7 @@ import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 
 const memberSchema = new Schema(
   {
-    // USER yoki RESTAURANT. Kiritilmasa USER bo'ladi.
+    // USER (hayvon egasi) yoki SHOP (do'kon admini). Kiritilmasa USER bo'ladi.
     memberType: {
       type: String,
       enum: MemberType,
