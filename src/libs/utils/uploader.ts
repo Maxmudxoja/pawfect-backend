@@ -40,9 +40,13 @@ function imageFileFilter(
 
 // multer xatosini controller'lardagi { code, message } formatiga o'giradi.
 // Bu yerda ushlanmasa, xato Express'ning standart handler'iga tushib 500 + HTML qaytaradi.
+// Errors uchun yangi object yaratiladi: multer xato objectiga "storageErrors" qo'shadi, u javobga tushmasligi kerak.
 function handleUploadError(err: any, res: Response) {
   console.log("Error, uploader:", err);
-  if (err instanceof Errors) return res.status(err.code).json(err);
+  if (err instanceof Errors) {
+    const error = new Errors(err.code, err.message);
+    return res.status(error.code).json(error);
+  }
   if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
     const error = new Errors(HttpCode.BAD_REQUEST, Message.FILE_TOO_LARGE);
     return res.status(error.code).json(error);
