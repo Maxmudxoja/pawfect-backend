@@ -41,8 +41,19 @@ app.use(
 app.use(express.urlencoded({ extended: true }));
 // JSON body ni req.body ga o'giradi (React SPA so'rovlari uchun).
 app.use(express.json());
-//Ixtiyoriy domaindan kelayotgan requestlarni serverga kirishga ruxsat beradi
-app.use(cors({ credentials: true, origin: true }));
+// CORS: faqat .env dagi CLIENT_URLS ro'yxatidagi frontend'lar (vergul bilan ajratilgan) cookie bilan so'rov yubora oladi.
+// Origin sarlavhasi yo'q so'rovlar (curl, server ichidan) o'tadi; ro'yxatda yo'q origin'ga Access-Control-Allow-Origin berilmaydi,
+// shuning uchun brauzer begona saytga javobni o'qishga ruxsat bermaydi.
+const allowedOrigins = parseClientUrls(process.env.CLIENT_URLS);
+app.use(
+  cors({
+    credentials: true,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) callback(null, true);
+      else callback(null, false);
+    },
+  }),
+);
 // Cookie'larni o'qib req.cookies ga joylaydi (verifyAuth "accessToken" ni shu yerdan oladi).
 app.use(cookieParser());
 // Har bir so'rovni MORGAN_FORMAT ko'rinishida terminalga log qiladi (method, url, vaqt, status).
@@ -80,5 +91,15 @@ app.set(`view engine`, `ejs`);
 // /admin bilan boshlanadigan so'rovlar routerAdmin ga, qolgan hammasi router ga yo'naltiriladi.
 app.use(`/admin`, routerAdmin); //BSSR: EJS
 app.use(`/`, router); // SPA:REACT
+// CLIENT_URLS ("http://localhost:3000,http://localhost:5173") ni ro'yxatga aylantiradi: bo'shliqlar va oxirgi "/" olib tashlanadi.
+// CLIENT_URLS berilmagan yoki bo'sh bo'lsa — default http://localhost:3000.
+function parseClientUrls(value: string | undefined): string[] {
+  const urls = (value ?? "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter((url) => url.length > 0);
+  return urls.length > 0 ? urls : ["http://localhost:3000"];
+}
+
 // app server.ts da import qilinib listen qilinadi.
 export default app;
