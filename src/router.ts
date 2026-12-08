@@ -88,7 +88,7 @@ router.get(
 
 // POST /order/update kelsa verifyAuth userni tekshiradi, keyin updateOrder req.body (orderId, yangi status)
 // bo'yicha shu userning buyurtmasini ORDER_TRANSITIONS ga ko'ra yangilaydi (PAUSE->PROCESS / PAUSE->DELETE / PROCESS->FINISH,
-// boshqasi 400). PAUSE->PROCESS muvaffaqiyatli bo'lsa +1 ball.
+// boshqasi 400). PAUSE->PROCESS (to'lov) da har item stocki atomik kamayadi (yetmasa 409, status o'zgarmaydi) va +1 ball.
 router.post(
   "/order/update",
   memberController.verifyAuth,

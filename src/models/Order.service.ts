@@ -1,7 +1,7 @@
 // ORDER SERVICE: buyurtma yaratish, olish va yangilash. Order, OrderItem va Product modellari bilan,
 // ball qo'shish uchun MemberService bilan ishlaydi.
 // Asosiy qoida: narx, yetkazish va orderTotal clientdan OLINMAYDI — server mahsulotlarni bazadan olib hisoblaydi.
-import mongoose from "mongoose";
+import mongoose, { ObjectId } from "mongoose";
 import OrderItemModel from "../schema/Orderitem_model";
 import OrderModel from "../schema/Order_model";
 import ProductModel from "../schema/Product_model";
@@ -26,6 +26,12 @@ import {
 import { T } from "../libs/types/common";
 import { ProductStatus } from "../libs/enums/product_enum";
 import MemberService from "./Member.service";
+
+// Stock o'zgarishi: qaysi mahsulotdan nechta kamaytirildi (kompensatsiya uchun).
+interface StockChange {
+  productId: ObjectId;
+  itemQuantity: number;
+}
 
 class OrderService {
   private readonly orderModel;
@@ -131,6 +137,59 @@ class OrderService {
     }
   }
 
+  // To'lov paytida buyurtma itemlari bo'yicha stockni ATOMIK kamaytiradi va kamaytirilganlar ro'yxatini qaytaradi.
+  // Har item: findOneAndUpdate({ _id, productStatus: PROCESS, productLeftCount: { $gte: qty } }, { $inc: -qty }) —
+  // MongoDB'da bitta hujjat ustidagi "tekshir + kamaytir" atomik, shuning uchun stock 0 dan pastga tushmaydi.
+  // Biror item yetmasa (yoki mahsulot sotuvdan olingan bo'lsa): shu so'rovda kamaytirilgan oldingi itemlar
+  // qaytarib qo'shiladi (kompensatsiya) va 409 OUT_OF_STOCK.
+  private async decreaseStock(orderId: any): Promise<StockChange[]> {
+    const items = await this.orderItemModel
+      .find({ orderId: orderId }, { productId: 1, itemQuantity: 1 })
+      .lean<OrderItem[]>()
+      .exec();
+
+    const decreased: StockChange[] = [];
+    for (const item of items) {
+      const updated = await this.productModel
+        .findOneAndUpdate(
+          {
+            _id: item.productId,
+            productStatus: ProductStatus.PROCESS,
+            productLeftCount: { $gte: item.itemQuantity },
+          },
+          { $inc: { productLeftCount: -item.itemQuantity } },
+        )
+        .exec();
+
+      if (!updated) {
+        await this.restoreStock(decreased);
+        throw new Errors(HttpCode.CONFLICT, Message.OUT_OF_STOCK);
+      }
+      decreased.push({
+        productId: item.productId,
+        itemQuantity: item.itemQuantity,
+      });
+    }
+    return decreased;
+  }
+
+  // Kompensatsiya: shu so'rov kamaytirgan stockni $inc: +qty bilan qaytaradi. $inc kommutativ — parallel
+  // o'zgarishlar bilan aralashsa ham yakuniy son to'g'ri bo'ladi. Xato faqat log qilinadi (asl xatoni yashirmaslik uchun).
+  private async restoreStock(changes: StockChange[]): Promise<void> {
+    for (const change of changes) {
+      try {
+        await this.productModel
+          .updateOne(
+            { _id: change.productId },
+            { $inc: { productLeftCount: change.itemQuantity } },
+          )
+          .exec();
+      } catch (err) {
+        console.log("Error, restoreStock:", change, err);
+      }
+    }
+  }
+
   // Kompensatsiya: muvaffaqiyatsiz buyurtmaning yozilgan itemlari va Order'ning o'zi o'chiriladi.
   // Bu yerdagi xato asl xatoni yashirmasligi uchun faqat log qilinadi.
   private async rollbackOrder(orderId: any): Promise<void> {
@@ -195,6 +254,8 @@ class OrderService {
   // 2) ORDER_TRANSITIONS ga ko'ra eski -> yangi o'tish ruxsat etilmagan bo'lsa -> 400.
   // 3) Shartli (atomik) update: { _id, memberId, orderStatus: eski }. Ikki so'rov bir vaqtda kelsa faqat bittasi o'tadi,
   //    ikkinchisi null oladi -> 400. Shuning uchun o'tish (va ball) faqat bir marta bo'ladi.
+  // To'lov (PAUSE -> PROCESS) da 3-qadamdan OLDIN stock atomik kamaytiriladi (decreaseStock); yetmasa 409, status o'zgarmaydi.
+  // Shartli update yutqazsa, kamaytirilgan stock qaytariladi (restoreStock).
   // 4) PAUSE -> PROCESS (to'lov) muvaffaqiyatli bo'lsa userga +1 ball.
   public async updateOrder(
     member: Member,
@@ -219,6 +280,11 @@ class OrderService {
     if (!ORDER_TRANSITIONS[prevStatus].includes(nextStatus))
       throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_TRANSITION);
 
+    // To'lov (PAUSE -> PROCESS): avval stock atomik kamaytiriladi; yetmasa 409 va status o'zgarmaydi.
+    const isPayment =
+      prevStatus === OrderStatus.PAUSE && nextStatus === OrderStatus.PROCESS;
+    const decreased = isPayment ? await this.decreaseStock(orderId) : [];
+
     const result = await this.orderModel
       .findOneAndUpdate(
         { _id: orderId, memberId: memberId, orderStatus: prevStatus },
@@ -227,10 +293,14 @@ class OrderService {
       )
       .lean<Order>()
       .exec();
-    if (!result)
+    if (!result) {
+      // Boshqa so'rov statusni oldinroq o'zgartirdi (masalan "to'lash" ikki marta bosildi):
+      // shu so'rov kamaytirgan stock qaytariladi, o'tish va ball faqat g'olib so'rovda bo'ladi.
+      await this.restoreStock(decreased);
       throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_TRANSITION);
+    }
 
-    if (prevStatus === OrderStatus.PAUSE && nextStatus === OrderStatus.PROCESS) {
+    if (isPayment) {
       const updatedMember = await this.memberService.addUserPoint(member, 1);
       console.log("addUserPoint result:", updatedMember?.memberPoints ?? null);
     }
