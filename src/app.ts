@@ -7,7 +7,7 @@ import router from "./router";
 import routerAdmin from "./router-admin";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
-import { MORGAN_FORMAT } from "./libs/config";
+import { MORGAN_FORMAT, authCookieOptions } from "./libs/config";
 
 import session from "express-session";
 import ConnectMongoDB from "connect-mongodb-session";
@@ -64,7 +64,9 @@ app.use(morgan(MORGAN_FORMAT));
 app.use(
   session({
     secret: String(process.env.SESSION_SECRET),
+    // httpOnly + sameSite "lax" + production'da secure (izohi: libs/config.ts authCookieOptions).
     cookie: {
+      ...authCookieOptions(),
       maxAge: 1000 * 3600 * 6, //6 soat
     },
     store: store,

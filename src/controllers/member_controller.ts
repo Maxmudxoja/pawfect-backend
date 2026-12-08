@@ -12,7 +12,7 @@ import {
 } from "../libs/types/member";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import AuthService from "../models/Auth.Service";
-import { AUTH_TIMER } from "../libs/config";
+import { AUTH_TIMER, authCookieOptions } from "../libs/config";
 
 const memberService = new MemberService();
 // Barcha handler'lar shu objectga metod sifatida qo'shiladi va router'da memberController.xxx ko'rinishida ishlatiladi.
@@ -43,8 +43,8 @@ memberController.signup = async (req: Request, res: Response) => {
     const token = await authService.createToken(result);
 
     res.cookie("accessToken", token, {
+      ...authCookieOptions(),
       maxAge: AUTH_TIMER * 3600 * 1000,
-      httpOnly: false,
     });
 
     res.status(HttpCode.CREATED).json({ member: result, accessToken: token });
@@ -64,8 +64,8 @@ memberController.login = async (req: Request, res: Response) => {
       token = await authService.createToken(result);
 
     res.cookie("accessToken", token, {
+      ...authCookieOptions(),
       maxAge: AUTH_TIMER * 3600 * 1000,
-      httpOnly: false,
     });
 
     res.status(HttpCode.OK).json({ member: result, accessToken: token });
@@ -79,7 +79,8 @@ memberController.login = async (req: Request, res: Response) => {
 // POST /member/logout -> accessToken cookie'ni bo'sh qiymat va maxAge: 0 bilan o'chiradi, { logout: true } qaytaradi.
 memberController.logout = (req: ExtendedRequest, res: Response) => {
   console.log("Log out");
-  res.cookie("accessToken", null, { maxAge: 0, httpOnly: true });
+  // O'chirishda ham xuddi shu sozlama (sameSite, secure) beriladi, aks holda brauzer cookie'ni almashtirmasligi mumkin.
+  res.cookie("accessToken", null, { ...authCookieOptions(), maxAge: 0 });
   res.status(HttpCode.OK).json({ logout: true });
   try {
   } catch (err) {

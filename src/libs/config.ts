@@ -3,6 +3,17 @@
 // JWT token va accessToken cookie amal qilish muddati (soatda): 24 soat.
 export const AUTH_TIMER = 24;
 
+// Auth cookie'lari (accessToken va admin session) uchun umumiy sozlama. httpOnly: JS (XSS) cookie'ni o'qiy olmaydi;
+// secure: production'da cookie faqat HTTPS orqali yuboriladi. NODE_ENV chaqirilgan paytda o'qiladi (dotenv'dan keyin).
+// sameSite "lax": brauzer bu cookie'ni boshqa saytdan yuborilgan POST/fetch so'rovlariga qo'shmaydi, shuning uchun begona sayt
+// admin yoki user nomidan /admin/... yoki /member/... ga ma'lumot o'zgartiruvchi so'rov (CSRF) yubora olmaydi. Cookie faqat
+// link bosib o'tilganda (GET navigatsiya) yuboriladi, GET so'rovlar esa hech narsani o'zgartirmaydi.
+export const authCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+});
+
 // morgan log formati: so'rov method, url, javob vaqti va status kodi.
 export const MORGAN_FORMAT = `:method :url :response-time ms [:status] \n`;
 
