@@ -381,22 +381,18 @@ class BookingService {
   }
 
   // E11000 xatosida qaysi index kalitlari buzilganini qaytaradi (masalan ["petId", "slotStart"]).
-  // insertMany xatosida keyPattern ba'zan ichki writeErrors da bo'ladi, shuning uchun bir necha joy tekshiriladi;
-  // topilmasa xabar matnidagi index nomidan aniqlanadi.
+  // MUHIM: insertMany xatosi (MongoBulkWriteError) da keyPattern YO'Q (sinovda tekshirilgan) —
+  // shuning uchun asosiy yo'l: writeErrors[0].err.errmsg dagi index nomi ("index: petId_1_slotStart_1 dup key: ...").
+  // keyPattern faqat bitta hujjat yozilganda (create/save) keladi; u holat uchun zaxira sifatida qoldirilgan.
   private getDuplicateKeyFields(err: any): string[] {
-    const keyPattern =
-      err?.keyPattern ??
-      err?.writeErrors?.[0]?.err?.keyPattern ??
-      err?.writeErrors?.[0]?.keyPattern;
-    if (keyPattern) return Object.keys(keyPattern);
-
     const message = String(
       err?.writeErrors?.[0]?.err?.errmsg ?? err?.errmsg ?? err?.message ?? "",
     );
     if (message.includes("petId_1_slotStart_1")) return ["petId", "slotStart"];
     if (message.includes("groomerId_1_slotStart_1"))
       return ["groomerId", "slotStart"];
-    return [];
+
+    return err?.keyPattern ? Object.keys(err.keyPattern) : [];
   }
 
   // startAt: aniq mintaqa (Z yoki +09:00 kabi) ko'rsatilgan ISO string bo'lishi shart —

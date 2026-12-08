@@ -401,7 +401,8 @@ Server mintaqasi (UTC, Seul va h.k.) natijaga ta'sir qilmaydi. Clientdan keladig
 4. Uning slotlari insertMany qilinadi: 10:00–11:30 -> {groomer, pet, 10:00}, {groomer, pet, 10:30}, {groomer, pet, 11:00}.
 5. E11000 (duplicate key) bo'lsa — kompensatsiya:
      bookingSlots.deleteMany({ bookingId })  +  bookings.deleteOne({ _id })
-   err.keyPattern bo'yicha: groomerId -> 409 "This time slot is already taken",
+   buzilgan index nomi bo'yicha (insertMany xatosida keyPattern yo'q, errmsg dagi index nomi o'qiladi):
+                            groomerId -> 409 "This time slot is already taken",
                             petId     -> 409 "This pet already has a booking at this time !"
 ```
 
