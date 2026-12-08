@@ -12,6 +12,7 @@ import petController from "./controllers/pet_controller";
 import serviceController from "./controllers/service_controller";
 import groomerController from "./controllers/groomer_controller";
 import bookingController from "./controllers/booking_controller";
+import notificationController from "./controllers/notification_controller";
 
 /** MEMBER */
 // router objectiga GET /member/restaurant so'rovi kelsa memberController.getRestaurant ishga tushadi:
@@ -196,6 +197,24 @@ router.post(
   "/booking/cancel",
   memberController.verifyAuth,
   bookingController.cancelBooking,
+);
+
+/** Notification */
+
+// GET /notification/my kelsa verifyAuth userni tekshiradi, keyin getMyNotifications req.query dagi isRead, page, limit bo'yicha
+// faqat shu userning bildirishnomalarini qaytaradi (yangisi tepada). Bildirishnomalarni src/jobs dagi ishlar yozadi.
+router.get(
+  "/notification/my",
+  memberController.verifyAuth,
+  notificationController.getMyNotifications,
+);
+
+// POST /notification/read kelsa verifyAuth userni tekshiradi, keyin readNotification body'dagi { notificationId } ni
+// yoki { all: true } bo'lsa shu userning barcha o'qilmagan bildirishnomalarini isRead = true qiladi.
+router.post(
+  "/notification/read",
+  memberController.verifyAuth,
+  notificationController.readNotification,
 );
 
 export default router;

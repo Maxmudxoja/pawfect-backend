@@ -4,7 +4,7 @@
 //   npm run reset:test -- --yes   -> haqiqatan o'chiradi
 //
 // FAQAT sinovlarda yaratilgan USER member'lar o'chiriladi: nick'i sinov prefiksi + raqamlar (unix vaqt) bo'lganlar,
-// masalan "bkA1796734141". Ular bilan birga ularning pets, bookings, bookingSlots, views, orders/orderItems yozuvlari ham o'chadi.
+// masalan "bkA1796734141". Ular bilan birga ularning pets, bookings, bookingSlots, views, notifications, orders/orderItems yozuvlari ham o'chadi.
 // Sinov admin'i ham o'chadi: FAQAT nick'i aynan "pawfect_admin" bo'lgan SHOP (va uning admin session'lari).
 // services, groomers, boshqa SHOP member (haqiqiy admin), products va boshqa (haqiqiy) userlarga TEGILMAYDI.
 // Oxirida uploads/ ichidagi hech bir hujjatga bog'lanmagan rasmlar ko'rsatiladi (o'chirilmaydi).
@@ -99,6 +99,7 @@ async function main() {
       ["orderItems", { orderId: { $in: orderIds } }],
       ["orders", { _id: { $in: orderIds } }],
       ["views", { memberId: { $in: memberIds } }],
+      ["notifications", { memberId: { $in: memberIds } }],
       [
         "bookingSlots",
         { $or: [{ bookingId: { $in: bookingIds } }, { petId: { $in: petIds } }] },
