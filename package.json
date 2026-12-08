@@ -9,6 +9,7 @@
     "build": "tsc && node extra.js",
     "start:prod": "node dist/server.js",
     "train": "nodemon --exec ts-node src/train.ts",
+    "seed": "ts-node src/seed.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "MIT",
