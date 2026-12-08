@@ -70,8 +70,8 @@ router.get(
 
 /** Order*/
 
-// POST /order/create kelsa verifyAuth userni tekshiradi, keyin createOrder
-// req.member va req.body (buyurtma itemlari) bilan orderService orqali yangi buyurtma yaratadi.
+// POST /order/create kelsa verifyAuth userni tekshiradi, keyin createOrder req.body dagi [{ productId, itemQuantity }]
+// bilan yangi buyurtma (PAUSE) yaratadi. Narx (itemPrice), yetkazish va orderTotal clientdan olinmaydi — server bazadan hisoblaydi.
 router.post(
   "/order/create",
   memberController.verifyAuth,

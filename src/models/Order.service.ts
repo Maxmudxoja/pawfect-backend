@@ -1,84 +1,153 @@
-// ORDER SERVICE: buyurtma yaratish, olish va yangilash. Order va OrderItem modellari bilan,
+// ORDER SERVICE: buyurtma yaratish, olish va yangilash. Order, OrderItem va Product modellari bilan,
 // ball qo'shish uchun MemberService bilan ishlaydi.
+// Asosiy qoida: narx, yetkazish va orderTotal clientdan OLINMAYDI — server mahsulotlarni bazadan olib hisoblaydi.
+import mongoose from "mongoose";
 import OrderItemModel from "../schema/Orderitem_model";
 import OrderModel from "../schema/Order_model";
+import ProductModel from "../schema/Product_model";
 import { Member } from "../libs/types/member";
 import {
   Order,
   OrderInquiry,
+  OrderItem,
   OrderItemInput,
   OrderUpdateInput,
 } from "../libs/types/order";
+import { Product } from "../libs/types/product";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { ObjectId } from "mongoose";
-import { OrderStatus } from "../libs/enums/order_enum";
+import {
+  DELIVERY_FEE,
+  FREE_DELIVERY_MIN,
+  ORDER_ITEM_MAX_QUANTITY,
+  OrderStatus,
+} from "../libs/enums/order_enum";
+import { ProductStatus } from "../libs/enums/product_enum";
 import MemberService from "./Member.service";
 
 class OrderService {
   private readonly orderModel;
   private readonly orderItemModel;
+  private readonly productModel;
   private readonly memberService;
 
   constructor() {
     this.orderModel = OrderModel;
     this.orderItemModel = OrderItemModel;
+    this.productModel = ProductModel;
     this.memberService = new MemberService();
   }
 
-  // Buyurtma yaratish oqimi: input = [{ productId, itemQuantity, itemPrice }, ...]
-  // 1) reduce bilan umumiy summa (narx * soni) hisoblanadi,
-  // 2) summa 100 dan kam bo'lsa yetkazish 5, aks holda bepul,
-  // 3) Order yaratiladi (orderTotal = summa + yetkazish, status default PAUSE),
-  // 4) recordOrderItem bilan har bir mahsulot alohida OrderItem sifatida yoziladi.
+  // Buyurtma yaratish. Client faqat [{ productId, itemQuantity }] yuboradi (controller whitelist qilgan).
+  // 1) itemQuantity: butun son, 1..ORDER_ITEM_MAX_QUANTITY; productId to'g'ri ObjectId (aks holda 400 / 404).
+  // 2) Bir xil productId lar birlashtiriladi (miqdorlari qo'shiladi), yig'indi ham chegaradan oshmasligi kerak.
+  // 3) Mahsulotlar BITTA so'rov bilan bazadan olinadi, faqat productStatus: PROCESS (sotuvda). Topilmasa 404.
+  // 4) Yumshoq stock tekshiruvi (bu yerda kamaytirilmaydi, kamaytirish PAUSE -> PROCESS da). Yetmasa 409.
+  // 5) itemPrice = productPrice (buyurtma yaratilgan paytdagi narx snapshot'i), summa, yetkazish, orderTotal — SERVER hisoblaydi.
+  // 6) Order yaratiladi, keyin itemlar insertMany. Itemlar yozilmasa — kompensatsiya: Order va yozilgan itemlar o'chiriladi.
   public async createOrder(
     member: Member,
     input: OrderItemInput[],
   ): Promise<Order> {
-    console.log("Input: ", input);
-
     const memberId = shapeIntoMongooseObjectId(member._id);
-    const amount = input.reduce((accumulator: number, item: OrderItemInput) => {
-      return accumulator + item.itemPrice * item.itemQuantity;
-    }, 0);
 
-    const delivery = amount < 100 ? 5 : 0;
+    // 1-2) Tekshirish va birlashtirish: productId -> umumiy miqdor.
+    const quantities = new Map<string, number>();
+    for (const item of input) {
+      if (!this.isValidQuantity(item.itemQuantity))
+        throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ITEM_QUANTITY);
+      if (
+        typeof item.productId !== "string" ||
+        !mongoose.isValidObjectId(item.productId)
+      )
+        throw new Errors(HttpCode.NOT_FOUND, Message.PRODUCT_NOT_FOUND);
 
+      const productId = String(shapeIntoMongooseObjectId(item.productId));
+      const total = (quantities.get(productId) ?? 0) + item.itemQuantity;
+      if (!this.isValidQuantity(total))
+        throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ITEM_QUANTITY);
+      quantities.set(productId, total);
+    }
+
+    // 3) Sotuvdagi mahsulotlar, bitta so'rov bilan.
+    const products = await this.productModel
+      .find({
+        _id: {
+          $in: [...quantities.keys()].map((id) => shapeIntoMongooseObjectId(id)),
+        },
+        productStatus: ProductStatus.PROCESS,
+      })
+      .lean<Product[]>()
+      .exec();
+    if (products.length !== quantities.size)
+      throw new Errors(HttpCode.NOT_FOUND, Message.PRODUCT_NOT_FOUND);
+
+    // 4-5) Stock (yumshoq) va narxlar.
+    const items = products.map((product) => {
+      const itemQuantity = quantities.get(String(product._id)) as number;
+      if (itemQuantity > product.productLeftCount)
+        throw new Errors(HttpCode.CONFLICT, Message.OUT_OF_STOCK);
+      return {
+        productId: product._id,
+        itemQuantity: itemQuantity,
+        itemPrice: product.productPrice,
+      };
+    });
+    const amount = items.reduce(
+      (sum, item) => sum + item.itemPrice * item.itemQuantity,
+      0,
+    );
+    const delivery = amount >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
+
+    // 6) Order + itemlar, xato bo'lsa kompensatsiya.
+    let order;
     try {
-      const newOrder: Order = await this.orderModel.create({
+      order = await this.orderModel.create({
         orderTotal: amount + delivery,
         orderDelivery: delivery,
         memberId: memberId,
       });
-
-      const orderId = newOrder._id;
-      console.log("orderId: ", orderId);
-
-      //TODO: create order items
-      await this.recordOrderItem(orderId, input);
-
-      return newOrder;
     } catch (err) {
-      console.log("Error , model: createOrder :", err);
+      console.log("Error, model createOrder:", err);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
+    }
+
+    try {
+      const orderItems = await this.orderItemModel.insertMany(
+        items.map((item) => ({ ...item, orderId: order._id })),
+      );
+      return {
+        ...(order.toJSON() as unknown as Order),
+        orderItems: orderItems.map(
+          (item) => item.toJSON() as unknown as OrderItem,
+        ),
+      };
+    } catch (err) {
+      console.log("Error, model createOrder items:", err);
+      await this.rollbackOrder(order._id);
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
     }
   }
 
-  // Har bir item ga orderId biriktiriladi va OrderItem yaratiladi.
-  // map async Promise'lar massivini qaytaradi, Promise.all hammasi parallel tugashini kutadi.
-  private async recordOrderItem(
-    orderId: ObjectId,
-    input: OrderItemInput[],
-  ): Promise<void> {
-    const promisedList = input.map(async (item: OrderItemInput) => {
-      item.orderId = orderId;
-      item.productId = shapeIntoMongooseObjectId(item.productId);
-      await this.orderItemModel.create(item);
-      return "Inserted";
-    });
+  // Kompensatsiya: muvaffaqiyatsiz buyurtmaning yozilgan itemlari va Order'ning o'zi o'chiriladi.
+  // Bu yerdagi xato asl xatoni yashirmasligi uchun faqat log qilinadi.
+  private async rollbackOrder(orderId: any): Promise<void> {
+    try {
+      await this.orderItemModel.deleteMany({ orderId: orderId }).exec();
+      await this.orderModel.deleteOne({ _id: orderId }).exec();
+    } catch (err) {
+      console.log("Error, rollbackOrder:", err);
+    }
+  }
 
-    const orderItemState = await Promise.all(promisedList);
-    console.log("orderItemState: ", orderItemState);
+  // Miqdor: number turidagi butun son, 1..ORDER_ITEM_MAX_QUANTITY ("2" string, 0, -1, 1.5, 100 — rad etiladi).
+  private isValidQuantity(value: any): boolean {
+    return (
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= ORDER_ITEM_MAX_QUANTITY
+    );
   }
 
   // Login bo'lgan userning berilgan statusdagi buyurtmalari (aggregation pipeline):

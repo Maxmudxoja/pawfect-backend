@@ -35,13 +35,12 @@ export interface Order {
   productData: Product[];
 }
 
-// createOrder da req.body sifatida keladigan massivning bitta elementi.
-// orderId clientdan kelmaydi, service order yaratgandan keyin o'zi qo'shadi.
+// createOrder da req.body sifatida keladigan massivning bitta elementi: FAQAT qaysi mahsulot va nechta.
+// itemPrice clientdan OLINMAYDI — server mahsulotni bazadan olib productPrice ni yozadi (snapshot).
+// orderId ham clientdan kelmaydi, service order yaratgandan keyin o'zi qo'shadi.
 export interface OrderItemInput {
+  productId: string;
   itemQuantity: number;
-  itemPrice: number;
-  productId: ObjectId;
-  orderId?: ObjectId;
 }
 
 // getMyOrders uchun req.query dan tuziladigan filter: sahifa, limit va qaysi statusdagi buyurtmalar.

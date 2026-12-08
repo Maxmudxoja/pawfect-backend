@@ -1,23 +1,36 @@
 // ORDER CONTROLLER (SPA): barcha handler'lar verifyAuth dan keyin ishlaydi, shuning uchun req.member doim mavjud.
-import Errors, { HttpCode } from "../libs/Errors";
+import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
-import { json, Response } from "express";
+import { Response } from "express";
 import { ExtendedRequest } from "../libs/types/member";
 import OrderService from "../models/Order.service";
-import { OrderInquiry, OrderUpdateInput } from "../libs/types/order";
-import { OrderStatus } from "../libs/enums/order_enum";
+import {
+  OrderInquiry,
+  OrderItemInput,
+  OrderUpdateInput,
+} from "../libs/types/order";
+import { ORDER_MAX_LINES, OrderStatus } from "../libs/enums/order_enum";
 
 const orderController: T = {};
 
 const orderService = new OrderService();
 
-// POST /order/create -> req.body (item'lar massivi) va req.member bilan buyurtma yaratadi, 201 qaytaradi.
+// POST /order/create -> body: [{ productId, itemQuantity }, ...] (1..ORDER_MAX_LINES ta qator).
+// Har qatordan FAQAT productId va itemQuantity olinadi (whitelist): itemPrice, orderTotal va boshqalar kelsa ham tashlanadi —
+// narxni server bazadan oladi. Massiv bo'lmasa, bo'sh yoki juda uzun bo'lsa 400. Muvaffaqiyatli bo'lsa 201.
 orderController.createOrder = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("createOrder");
+    const body = req.body;
+    if (!Array.isArray(body) || body.length === 0 || body.length > ORDER_MAX_LINES)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_ITEMS);
 
-    const result = await orderService.createOrder(req.member, req.body);
+    const input: OrderItemInput[] = body.map((item: T) => ({
+      productId: item?.productId,
+      itemQuantity: item?.itemQuantity,
+    }));
 
+    const result = await orderService.createOrder(req.member, input);
     res.status(HttpCode.CREATED).json(result);
   } catch (err) {
     console.log("Error createOrder ", err);
