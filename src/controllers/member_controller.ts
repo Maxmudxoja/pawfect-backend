@@ -138,26 +138,22 @@ memberController.getTopUsers = async (req: Request, res: Response) => {
   }
 };
 
-// MIDDLEWARE (login MAJBURIY): cookie'dan accessToken ni oladi, authService.checkAuth bilan tekshiradi,
-// to'g'ri bo'lsa req.member ga yozib next() bilan keyingi handler'ga o'tkazadi.
-// Token yo'q yoki noto'g'ri bo'lsa 401 NOT_AUTHENTICATED qaytaradi va keyingi handler ishlamaydi.
+// MIDDLEWARE (login MAJBURIY): cookie'dagi accessToken ni tekshiradi, keyin member'ni BAZADAN qayta o'qiydi (getAuthMember).
+// Token yo'q / noto'g'ri, yoki member topilmasa / ACTIVE bo'lmasa (BLOCK, DELETE) -> accessToken cookie tozalanadi va 401.
+// req.member — token ichidagi eski nusxa emas, bazadagi yangi ma'lumot: bloklash darhol kuchga kiradi.
 memberController.verifyAuth = async (
   req: ExtendedRequest,
   res: Response,
   next: NextFunction,
 ) => {
   try {
-    const token = req.cookies["accessToken"];
-    if (token) {
-      try {
-        req.member = await authService.checkAuth(token);
-      } catch {
-        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
-      }
-    }
-    if (!req.member)
+    const member = await getAuthMember(req.cookies["accessToken"]);
+    if (!member) {
+      res.clearCookie("accessToken", authCookieOptions());
       throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+    }
 
+    req.member = member;
     next();
   } catch (err) {
     console.log("Error, verifyAuth:", err);
@@ -166,8 +162,8 @@ memberController.verifyAuth = async (
   }
 };
 
-// MIDDLEWARE (login IXTIYORIY): token bo'lsa va to'g'ri bo'lsa req.member ga yozadi,
-// bo'lmasa yoki xato bo'lsa ham to'xtatmaydi, har doim next() chaqiradi.
+// MIDDLEWARE (login IXTIYORIY): verifyAuth bilan bir xil tekshiruv, lekin xato bermaydi — member topilmasa
+// (token yo'q / noto'g'ri / ACTIVE emas) req.member bo'sh qoladi va so'rov mehmon sifatida davom etadi.
 memberController.retrieveAuth = async (
   req: ExtendedRequest,
   res: Response,
@@ -175,14 +171,27 @@ memberController.retrieveAuth = async (
 ) => {
   try {
     const token = req.cookies["accessToken"];
-    if (token) req.member = await authService.checkAuth(token);
-
-    next();
+    const member = await getAuthMember(token);
+    if (member) req.member = member;
+    else if (token) res.clearCookie("accessToken", authCookieOptions());
   } catch (err) {
-    console.log("Error  verifyAuth ", err);
-    next();
+    console.log("Error  retrieveAuth ", err);
   }
+  next();
 };
+
+// Token'ni tekshirib, ichidagi _id bo'yicha ACTIVE member'ni bazadan oladi. Token yo'q / soxta / muddati o'tgan,
+// yoki member ACTIVE bo'lmasa null qaytaradi (xato tashlamaydi).
+async function getAuthMember(token: unknown): Promise<Member | null> {
+  if (typeof token !== "string" || !token) return null;
+  let payload: Member;
+  try {
+    payload = await authService.checkAuth(token);
+  } catch {
+    return null;
+  }
+  return await memberService.getActiveMemberById(payload?._id);
+}
 
 // Signup body'sidan FAQAT ruxsat etilgan maydonlarni oladi, memberType ni USER qilib qo'yadi.
 // memberNick / memberPhone / memberPassword majburiy satr (bo'sh emas), aks holda 400. Parol trim qilinmaydi.

@@ -92,6 +92,19 @@ class MemberService {
     return await this.memberModel.findById(member._id).lean().exec();
   }
 
+  // Auth middleware'lari uchun: id bo'yicha FAQAT ACTIVE member'ni kerakli maydonlar bilan oladi (parolsiz).
+  // id noto'g'ri, member topilmasa yoki BLOCK / DELETE bo'lsa null.
+  public async getActiveMemberById(id: unknown): Promise<Member | null> {
+    if (typeof id !== "string" || !mongoose.isValidObjectId(id)) return null;
+    return (await this.memberModel
+      .findOne({ _id: id, memberStatus: MemberStatus.ACTIVE })
+      .select(
+        "memberType memberStatus memberNick memberPhone memberImage memberPoints",
+      )
+      .lean()
+      .exec()) as Member | null;
+  }
+
   // Token'dagi member _id si bo'yicha faqat ACTIVE memberni bazadan yangidan oladi.
   public async getMemberDetail(member: Member): Promise<Member> {
     const memberId = shapeIntoMongooseObjectId(member._id);
