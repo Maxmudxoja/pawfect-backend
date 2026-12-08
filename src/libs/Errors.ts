@@ -33,6 +33,10 @@ export enum Message {
   NOT_AUTHENTICATED = "You are not logged in !",
   TOKEN_CREATION_FAILED = "Token creation error!",
 
+  // Fayl yuklash (uploader) ga oid xabarlar.
+  ONLY_IMAGES_ALLOWED = "Only jpeg, jpg, png, webp images are allowed !",
+  FILE_TOO_LARGE = "File size must be 5 MB or less !",
+
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",
   INVALID_DATE = "Invalid date !",
