@@ -1,7 +1,7 @@
 {
-  "name": "petshop-backend",
+  "name": "pawfect",
   "version": "1.0.0",
-  "description": "Pet shop + grooming booking backend (Burak modification)",
+  "description": "Pawfect — pet shop + grooming booking backend (Burak modification)",
   "main": "src/server.ts",
   "scripts": {
     "start": "ts-node src/server.ts",

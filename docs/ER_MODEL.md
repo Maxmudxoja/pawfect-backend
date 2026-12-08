@@ -1,4 +1,4 @@
-# Pet Shop — ER Model Konspekti
+# Pawfect — ER Model Konspekti
 
 Burak arxitekturasi asosida qurilgan **pet shop + grooming bron** loyihasining ma'lumotlar modeli.
 Backend: Node/Express + TypeScript + Mongoose. Frontend: React + Redux Toolkit (`burak-react` formati).
