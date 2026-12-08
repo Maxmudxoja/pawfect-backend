@@ -5,12 +5,21 @@
 import cron from "node-cron";
 import { runExclusive } from "./runner";
 import { runBookingCleanup } from "./bookingCleanup.job";
+import { runDailyReminders } from "./dailyReminders.job";
 import { BOOKING_CLEANUP_CRON } from "../libs/enums/booking_enum";
-import { KST_TIMEZONE } from "../libs/utils/kst";
+import {
+  DAILY_REMINDER_CRON,
+  DAILY_REMINDER_HOUR,
+} from "../libs/enums/notification_enum";
+import { KST_TIMEZONE, toKstParts } from "../libs/utils/kst";
 
 // Ish nomi -> bajaruvchi funksiya. `npm run jobs:run` ham shu ro'yxatdan foydalanadi.
+// label — log'dagi belgi (masalan " (catch-up)").
 export const JOBS = {
-  cleanup: () => runExclusive("bookingCleanup", () => runBookingCleanup()),
+  cleanup: (label = "") =>
+    runExclusive("bookingCleanup", () => runBookingCleanup(), label),
+  daily: (label = "") =>
+    runExclusive("dailyReminders", () => runDailyReminders(), label),
 };
 
 // Cron ishlarini ro'yxatdan o'tkazadi. CRON_ENABLED=false bo'lsa hech narsa qilmaydi.
@@ -26,8 +35,19 @@ export function startJobs(): void {
     timezone: KST_TIMEZONE,
     noOverlap: true,
   });
+  cron.schedule(DAILY_REMINDER_CRON, () => JOBS.daily(), {
+    name: "dailyReminders",
+    timezone: KST_TIMEZONE,
+    noOverlap: true,
+  });
 
   console.info(
-    `[job] Avtomatik ishlar yoqildi (${KST_TIMEZONE}): bookingCleanup "${BOOKING_CLEANUP_CRON}"`,
+    `[job] Avtomatik ishlar yoqildi (${KST_TIMEZONE}): bookingCleanup "${BOOKING_CLEANUP_CRON}", dailyReminders "${DAILY_REMINDER_CRON}"`,
   );
+
+  // CATCH-UP: server KST 09:00 dan keyin ishga tushgan bo'lsa (masalan 09:00 da o'chiq edi), kunlik ish bir marta darhol
+  // bajariladi. Bugun allaqachon ishlagan bo'lsa ham zarari yo'q — createOnce dublikat yozmaydi.
+  if (toKstParts(new Date()).minutes >= DAILY_REMINDER_HOUR * 60) {
+    void JOBS.daily(" (catch-up)");
+  }
 }
