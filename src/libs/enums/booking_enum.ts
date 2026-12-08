@@ -1,0 +1,28 @@
+// Bron holati (hayot sikli):
+// BOOKED -> CHECKED_IN -> DONE        normal yo'l
+// BOOKED -> CANCELLED                 egasi yoki admin bekor qildi
+// BOOKED -> NO_SHOW                   cron: boshlanish vaqtidan 30 daqiqa o'tdi, kelmadi
+export enum BookingStatus {
+  BOOKED = "BOOKED",
+  CHECKED_IN = "CHECKED_IN",
+  DONE = "DONE",
+  CANCELLED = "CANCELLED",
+  NO_SHOW = "NO_SHOW",
+}
+
+// Qaysi holatdan qaysi holatga o'tish mumkin. Service shu jadval bilan tekshiradi,
+// shunda user statusni "DONE" deb o'zi yuborib qo'ya olmaydi (Burak'dagi xato takrorlanmaydi).
+export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+  [BookingStatus.BOOKED]: [
+    BookingStatus.CHECKED_IN,
+    BookingStatus.CANCELLED,
+    BookingStatus.NO_SHOW,
+  ],
+  [BookingStatus.CHECKED_IN]: [BookingStatus.DONE],
+  [BookingStatus.DONE]: [],
+  [BookingStatus.CANCELLED]: [],
+  [BookingStatus.NO_SHOW]: [],
+};
+
+// Jadval qadami: hamma vaqtlar 30 daqiqalik bo'laklarga bo'linadi (10:00, 10:30, 11:00 ...).
+export const SLOT_MINUTES = 30;
