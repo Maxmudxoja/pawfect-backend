@@ -46,8 +46,7 @@ class MemberService {
 
     try {
       const result = await this.memberModel.create(input);
-      result.memberPassword = "";
-      return result.toJSON();
+      return toPublicMember(result);
     } catch (err: any) {
       console.error("Error , model Sign up: ", err?.message);
       if (err?.code === 11000)
@@ -56,15 +55,11 @@ class MemberService {
         throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
     }
-
-    // const tempResult = new this.memberModel(input);
-    // const result = await tempResult.save();
-    // result.memberPassword = "";
   }
 
   // SPA login: 1) nick bo'yicha (DELETE bo'lmagan) memberni topadi, parolni ham olib keladi (select: false bo'lgani uchun aniq so'raladi),
   // 2) topilmasa 404, BLOCK bo'lsa 403, 3) bcrypt.compare bilan parolni tekshiradi, noto'g'ri bo'lsa 401,
-  // 4) to'g'ri bo'lsa memberni to'liq (parolsiz) qaytaradi.
+  // 4) to'g'ri bo'lsa memberni qayta o'qib qaytaradi (memberPassword select: false — javobga chiqmaydi).
   public async login(input: LoginInput): Promise<Member> {
     const member = await this.memberModel
       .findOne(
@@ -72,8 +67,9 @@ class MemberService {
           memberNick: input.memberNick,
           memberStatus: { $ne: MemberStatus.DELETE },
         },
-        { memberNick: 1, memberPassword: 1, memberStatus: 1 },
+        { memberNick: 1, memberStatus: 1 },
       )
+      .select("+memberPassword")
       .exec();
 
     if (!member) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
@@ -205,8 +201,7 @@ class MemberService {
 
     try {
       const result = await this.memberModel.create(input);
-      result.memberPassword = "";
-      return result;
+      return toPublicMember(result);
     } catch (err: any) {
       console.log("Error, model processSignup:", err?.message);
       // E11000: memberType index'i (ikkinchi SHOP, poyga holati) yoki nick/telefon index'i.
@@ -231,8 +226,9 @@ class MemberService {
     const member = await this.memberModel
       .findOne(
         { memberNick: input.memberNick },
-        { memberNick: 1, memberPassword: 1, memberType: 1, memberStatus: 1 },
+        { memberNick: 1, memberType: 1, memberStatus: 1 },
       )
+      .select("+memberPassword")
       .exec();
 
     if (!member || member.memberType !== MemberType.SHOP)
@@ -247,7 +243,7 @@ class MemberService {
       throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD);
     }
 
-    return await this.memberModel.findById(member._id).exec();
+    return await this.memberModel.findById(member._id).lean<Member>().exec();
   }
 
   // Admin panel uchun barcha USER turidagi memberlar ro'yxati.
@@ -289,6 +285,13 @@ class MemberService {
 
     return result.toObject() as Member;
   }
+}
+
+// create() saqlangan hujjatni barcha maydonlari bilan qaytaradi (select: false bu yerda ishlamaydi) —
+// shuning uchun javob va session'ga berishdan oldin memberPassword maydoni butunlay olib tashlanadi.
+function toPublicMember(doc: any): Member {
+  const { memberPassword, ...member } = doc.toObject();
+  return member as Member;
 }
 
 export default MemberService;
