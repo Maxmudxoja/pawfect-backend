@@ -3,9 +3,17 @@ import { Request, Response } from "express";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import ProductService from "../models/Product.service";
-import { ProductInput, ProductInquiry } from "../libs/types/product";
+import {
+  ProductInput,
+  ProductInquiry,
+  ProductUpdateInput,
+} from "../libs/types/product";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
-import { ProductCollection } from "../libs/enums/product_enum";
+import {
+  ProductCollection,
+  ProductStatus,
+  ProductTarget,
+} from "../libs/enums/product_enum";
 import { ObjectId } from "mongoose";
 const productService = new ProductService();
 const productController: T = {};
@@ -75,7 +83,8 @@ productController.getAllProducts = async (req: Request, res: Response) => {
   }
 };
 
-// POST /admin/product/create -> rasm bo'lmasa xato. multer'dan kelgan req.files yo'llarini productImages ga yozadi
+// POST /admin/product/create -> rasm bo'lmasa xato. Body WHITELIST qilinadi (pickProductInput): faqat ruxsat etilgan maydonlar,
+// narx va soni butun son >= 0, enum'lar tekshiriladi. multer'dan kelgan req.files yo'llari productImages ga yoziladi
 // (\\ ni / ga almashtiradi - Windows yo'llari uchun), mahsulot yaratadi va alert bilan product/all ga qaytaradi.
 productController.createNewProduct = async (
   req: AdminRequest,
@@ -83,14 +92,11 @@ productController.createNewProduct = async (
 ) => {
   try {
     console.log("Create new product");
-    console.log("req.files: ", req.files);
-
-    console.log("req.body: ", req.body);
 
     if (!req.files?.length)
       throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATED_FAILED);
 
-    const data: ProductInput = req.body;
+    const data = pickProductInput(req.body, true) as ProductInput;
     data.productImages = req.files?.map((ele) => {
       return ele.path.replace(/\\/g, "/");
     });
@@ -110,15 +116,15 @@ productController.createNewProduct = async (
   }
 };
 
-// POST /admin/product/:id -> URL'dagi id va req.body bilan mahsulotni yangilab JSON qaytaradi.
+// POST /admin/product/:id -> URL'dagi id va WHITELIST qilingan req.body (masalan productStatus) bilan mahsulotni yangilab JSON qaytaradi.
+// Noto'g'ri yoki topilmagan id -> 404, noto'g'ri qiymat -> 400.
 productController.updateChosenProduct = async (req: Request, res: Response) => {
   try {
     console.log("Update chosen product");
 
     const id = req.params.id;
-    console.log("ID: ", id);
-
-    const result = await productService.updateChosenProduct(id, req.body);
+    const input = pickProductInput(req.body, false) as ProductUpdateInput;
+    const result = await productService.updateChosenProduct(id, input);
 
     res.status(HttpCode.OK).json({ data: result });
   } catch (err) {
@@ -127,5 +133,64 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
     else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
+
+// Admin formasidan kelgan body'dan FAQAT ruxsat etilgan mahsulot maydonlarini oladi va tekshiradi.
+// productViews, productImages, _id va boshqa maydonlar kelsa ham tashlanadi (rasmlar faqat multer'dan).
+// isCreate = true bo'lsa productName, productCollection, productPrice, productLeftCount majburiy.
+// Forma string yuboradi, shuning uchun sonlar Number() bilan o'giriladi. Xato bo'lsa 400 INVALID_PRODUCT_INPUT.
+function pickProductInput(body: T, isCreate: boolean): T {
+  const source: T = body ?? {};
+  const result: T = {};
+  const invalid = () =>
+    new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_INPUT);
+  const has = (key: string) =>
+    source[key] !== undefined && source[key] !== null && source[key] !== "";
+
+  // Matn maydonlari.
+  for (const key of ["productName", "productBrand", "productDesc"]) {
+    if (!has(key)) continue;
+    if (typeof source[key] !== "string") throw invalid();
+    result[key] = source[key].trim();
+  }
+
+  // Enum maydonlari.
+  const enums: [string, object][] = [
+    ["productStatus", ProductStatus],
+    ["productCollection", ProductCollection],
+    ["productTarget", ProductTarget],
+  ];
+  for (const [key, values] of enums) {
+    if (!has(key)) continue;
+    if (!Object.values(values).includes(source[key])) throw invalid();
+    result[key] = source[key];
+  }
+
+  // Butun son >= 0: narx (wonda) va ombordagi soni.
+  for (const key of ["productPrice", "productLeftCount"]) {
+    if (!has(key)) continue;
+    const num = Number(source[key]);
+    if (!Number.isInteger(num) || num < 0) throw invalid();
+    result[key] = num;
+  }
+
+  // Og'irlik (kg) ixtiyoriy, musbat son.
+  if (has("productWeightKg")) {
+    const num = Number(source.productWeightKg);
+    if (!Number.isFinite(num) || num <= 0) throw invalid();
+    result.productWeightKg = num;
+  }
+
+  if (isCreate) {
+    const required = [
+      "productName",
+      "productCollection",
+      "productPrice",
+      "productLeftCount",
+    ];
+    if (required.some((key) => result[key] === undefined || result[key] === ""))
+      throw invalid();
+  }
+  return result;
+}
 
 export default productController;

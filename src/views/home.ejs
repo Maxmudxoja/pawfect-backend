@@ -5,35 +5,23 @@
 
 <body>
   <div class="home-container">
+    <% if(!member) { %>
     <div class="navigation-menu">
       <ul class="nav justify-content-center">
         <li class="nav-item" style="cursor: pointer">
           <a class="nav-link active" href="/admin">Home</a>
         </li>
-        <% if(!member) { %>
         <li class="nav-item" style="cursor: pointer">
           <a class="nav-link" href="/admin/signup">Signup</a>
         </li>
         <li class="nav-item" style="cursor: pointer">
           <a class="nav-link" href="/admin/login">Login</a>
         </li>
-        <% } else { %>
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link" href="/admin/product/all">Menu</a>
-        </li>
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link" href="/admin/user/all">Users</a>
-        </li>
-        <li
-          class="nav-item"
-          style="cursor: pointer"
-          onclick="return confirm('Do you want to logout?')"
-        >
-          <a class="nav-link" href="/admin/logout">Logout</a>
-        </li>
-        <% } %>
       </ul>
     </div>
+    <% } else { %>
+    <%- include('includes/nav', { active: 'home' }) %>
+    <% } %>
 
     <div class="animation-frame">
       <div class="animation-wrapper">

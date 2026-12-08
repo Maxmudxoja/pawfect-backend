@@ -49,7 +49,8 @@ routerAdmin.get(
 );
 // POST /admin/product/create kelsa: 1) verifyRestaurant restoranni tekshiradi,
 // 2) makeUploader("products") multer "productImages" dan 5 tagacha rasmni ./uploads/products ga saqlab req.files ga qo'yadi,
-// 3) createNewProduct rasm yo'llarini req.body ga qo'shib yangi mahsulot yaratadi va alert bilan product/all ga qaytaradi.
+// 3) createNewProduct req.body dan faqat ruxsat etilgan maydonlarni oladi (whitelist + tekshiruv), rasm yo'llarini qo'shib
+//    yangi mahsulot yaratadi va alert bilan product/all ga qaytaradi.
 routerAdmin.post(
   "/product/create",
   restaurantController.verifyRestaurant,
@@ -57,7 +58,7 @@ routerAdmin.post(
   productController.createNewProduct,
 );
 // POST /admin/product/:id kelsa verifyRestaurant tekshiradi, keyin updateChosenProduct
-// URL'dagi id bo'yicha mahsulotni req.body (masalan productStatus) bilan yangilab JSON qaytaradi.
+// URL'dagi id bo'yicha mahsulotni whitelist qilingan req.body (masalan productStatus) bilan yangilab JSON qaytaradi.
 routerAdmin.post(
   `/product/:id`,
   restaurantController.verifyRestaurant,

@@ -55,6 +55,9 @@ export enum Message {
   INVALID_STATUS_TRANSITION = "This booking status cannot be changed !",
   CANCEL_TOO_LATE = "It is too late to cancel this booking !",
 
+  // Admin mahsulot formasi ga oid xabarlar.
+  INVALID_PRODUCT_INPUT = "Invalid product data !",
+
   // Order (do'kon buyurtmasi) ga oid xabarlar.
   PRODUCT_NOT_FOUND = "Product not found or not on sale !",
   INVALID_ORDER_ITEMS = "Order must contain a valid list of items !",

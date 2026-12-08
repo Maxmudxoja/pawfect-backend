@@ -1,17 +1,6 @@
 console.log("Products frontend javascript file");
 
 $(function () {
-  $(".product-collection").on("change", () => {
-    const selectedValue = $(".product-collection").val();
-    if (selectedValue === "DRINK") {
-      $("#product-collection").hide();
-      $("#product-volume").show();
-    } else {
-      $("#product-volume").hide();
-      $("#product-collection").show();
-    }
-  });
-
   $("#process-btn").on("click", () => {
     $(".dish-container").slideToggle(500);
     $("#process-btn").css("display", "none");
@@ -42,11 +31,14 @@ $(function () {
   });
 });
 
+// Yangi mahsulot formasi: majburiy maydonlar to'ldirilganini, narx va soni butun son >= 0 ekanini tekshiradi.
+// (Asosiy tekshiruv baribir serverda — bu faqat foydalanuvchiga tezkor xabar.)
 function validateForm() {
   const productName = $(".product-name").val();
   const productPrice = $(".product-price").val();
   const productLeftCount = $(".product-left-count").val();
   const productCollection = $(".product-collection").val();
+  const productTarget = $(".product-target").val();
   const productDesc = $(".product-desc").val();
   const productStatus = $(".product-status").val();
 
@@ -55,12 +47,20 @@ function validateForm() {
     productPrice === "" ||
     productLeftCount === "" ||
     productCollection === "" ||
+    productTarget === "" ||
     productDesc === "" ||
     productStatus === ""
   ) {
     alert("Please insert all details!");
     return false;
-  } else return true;
+  }
+
+  const isWholeNumber = (value) => /^\d+$/.test(String(value));
+  if (!isWholeNumber(productPrice) || !isWholeNumber(productLeftCount)) {
+    alert("Price (won) and left count must be whole numbers!");
+    return false;
+  }
+  return true;
 }
 
 function previewFileHandler(input, order) {
@@ -69,10 +69,11 @@ function previewFileHandler(input, order) {
 
   const file = $(`.${imgClassName}`).get(0).files[0];
   const fileType = file["type"];
-  const validImageType = ["image/jpg", "image/jpeg", "image/png"];
+  // Server bilan bir xil ro'yxat (uploader.ts): jpeg, png, webp.
+  const validImageType = ["image/jpeg", "image/png", "image/webp"];
 
   if (!validImageType.includes(fileType)) {
-    alert("Please insert only jpeg, jpg and png!");
+    alert("Please insert only jpeg, jpg, png and webp!");
   } else {
     if (file) {
       const reader = new FileReader();

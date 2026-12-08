@@ -4,42 +4,25 @@
 
 <body>
   <div class="products-container">
-    <div class="navigation-menu">
-      <ul class="nav justify-content-center">
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link active" href="/admin/">Home</a>
-        </li>
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link" href="/admin/product/all">Menu</a>
-        </li>
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link" href="/admin/user/all">Users</a>
-        </li>
-        <li
-          class="nav-item"
-          style="cursor: pointer"
-          onclick="return confirm('Do you want to logout?')"
-        >
-          <a class="nav-link" href="/admin/logout">Logout</a>
-        </li>
-      </ul>
-    </div>
+    <%- include('includes/nav', { active: 'products' }) %>
 
     <div class="restaurant-menu-frame">
       <div class="board">
         <div class="dishes-table">
           <span class="new-dish-txt" style="margin-bottom: 30px">
-            RESTAURANT MENU
+            PET SHOP PRODUCTS
           </span>
           <table class="table table-bordered table-hover">
             <thead class="thead-light">
               <tr class="thead-light">
                 <th scope="col">T/r</th>
                 <th scope="col">Product Name</th>
-                <th scope="col">Product Type</th>
-                <th scope="col">Product Volume</th>
-                <th scope="col">Product Price</th>
-                <th scope="col">Product Left Count</th>
+                <th scope="col">Brand</th>
+                <th scope="col">Category</th>
+                <th scope="col">For</th>
+                <th scope="col">Weight</th>
+                <th scope="col">Price</th>
+                <th scope="col">Left Count</th>
                 <th scope="col">Status</th>
               </tr>
             </thead>
@@ -48,9 +31,11 @@
                   <tbody style="background: white">
               <td><%= key+1 %></td>
               <td><%= value.productName %></td>
+              <td><%= value.productBrand || '—' %></td>
               <td><%= value.productCollection %></td>
-              <td><%= value.productCollection ===`DRINK` ? value.productVolume :value.productSize %></td>
-              <td><%= value.productPrice %></td>
+              <td><%= value.productTarget %></td>
+              <td><%= value.productWeightKg ? value.productWeightKg + ' kg' : '—' %></td>
+              <td><%= Number(value.productPrice).toLocaleString('en-US') %>원</td>
               <td><%= value.productLeftCount%></td>
               <td>
                 <select class="spec-select new-product-status" id="<%= value._id %>">
@@ -103,10 +88,12 @@
           </div>
           <div class="half-input-frame">
             <div class="half-input">
-              <label>Product Price</label>
+              <label>Product Price (원)</label>
               <input
                 type="number"
-                placeholder="Price"
+                min="0"
+                step="1"
+                placeholder="32000"
                 name="productPrice"
                 class="product-price"
               />
@@ -115,6 +102,8 @@
               <label>Product Left Counts</label>
               <input
                 type="number"
+                min="0"
+                step="1"
                 placeholder="Counts"
                 name="productLeftCount"
                 class="product-left-count"
@@ -123,35 +112,46 @@
           </div>
           <div class="half-input-frame">
             <div class="half-input">
-              <label>Product Type</label>
+              <label>Category</label>
               <select class="product-collection" name="productCollection">
-                <option value="DISH" selected>Dish</option>
-                <option value="SALAD">Salad</option>
-                <option value="DESSERT">Dessert</option>
-                <option value="DRINK">Drink</option>
-                <option value="OTHER">Other</option>
+                <option value="FOOD" selected>Food (사료)</option>
+                <option value="SNACK">Snack (간식)</option>
+                <option value="TOY">Toy (장난감)</option>
+                <option value="CARE">Care (shampoo, dental, vitamins)</option>
+                <option value="ACCESSORY">Accessory</option>
               </select>
             </div>
 
-            <div class="half-input" id="product-collection">
-              <label>Dish Volume</label>
-              <select class="product-size" name="productSize">
-                <option value="SMALL">Small</option>
-                <option value="NORMAL" selected>Normal</option>
-                <option value="LARGE">Large</option>
-                <option value="SET">Set</option>
+            <div class="half-input">
+              <label>For</label>
+              <select class="product-target" name="productTarget">
+                <option value="ALL" selected>Dogs &amp; Cats</option>
+                <option value="DOG">Dogs</option>
+                <option value="CAT">Cats</option>
               </select>
             </div>
+          </div>
+          <div class="half-input-frame">
+            <div class="half-input">
+              <label>Brand</label>
+              <input
+                type="text"
+                placeholder="Royal Canin"
+                name="productBrand"
+                class="product-brand"
+              />
+            </div>
 
-            <div class="half-input" id="product-volume" style="display: none">
-              <label>Drink Volume</label>
-              <select class="product-volume" name="productVolume">
-                <option value="0.5">0,5 liters</option>
-                <option value="1" selected>1 liters</option>
-                <option value="1.2">1,2 liters</option>
-                <option value="1.5">1,5 liters</option>
-                <option value="2">2 liters</option>
-              </select>
+            <div class="half-input">
+              <label>Package Weight (kg, optional)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.1"
+                placeholder="2"
+                name="productWeightKg"
+                class="product-weight"
+              />
             </div>
           </div>
           <div class="long-input">
@@ -213,7 +213,6 @@
                    onchange="previewFileHandler(this,5)"
                 />
               </div>
-              <input name="restaurantIid" class="restaurant-id" hidden />
             </div>
           </div>
 

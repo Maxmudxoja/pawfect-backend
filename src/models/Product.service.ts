@@ -10,7 +10,7 @@ import {
   ProductUpdateInput,
 } from "../libs/types/product";
 import ProductModel from "../schema/Product_model";
-import { ObjectId } from "mongoose";
+import mongoose, { ObjectId } from "mongoose";
 import ViewService from "./View.service";
 import { ViewInput } from "../libs/types/view";
 import { ViewGroup } from "../libs/enums/view_enum";
@@ -117,7 +117,7 @@ class ProductService {
     return result;
   }
 
-  // Admin yangi mahsulot yaratadi. Unique index (nom+o'lcham+hajm) buzilsa yoki validatsiya xatosi bo'lsa 400.
+  // Admin yangi mahsulot yaratadi (input controller'da whitelist qilingan). Unique index (nom+og'irlik) buzilsa yoki validatsiya xatosi bo'lsa 400.
   public async createNewProduct(input: ProductInput): Promise<Product> {
     try {
       return await this.productModel.create(input);
@@ -128,18 +128,30 @@ class ProductService {
   }
 
   // Admin id bo'yicha mahsulotni yangilaydi (masalan productStatus ni PROCESS qilish).
+  // input controller'da whitelist qilingan. Noto'g'ri / topilmagan id -> 404. runValidators: enum va min (>= 0) ham tekshiriladi.
   public async updateChosenProduct(
     id: string,
     input: ProductUpdateInput,
   ): Promise<Product> {
-    /// String id => Object Id
-    id = shapeIntoMongooseObjectId(id);
-    const result = await this.productModel
-      .findOneAndUpdate({ _id: id }, input, { new: true })
-      .exec();
+    if (typeof id !== "string" || !mongoose.isValidObjectId(id))
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    const productId = shapeIntoMongooseObjectId(id);
 
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+    let result;
+    try {
+      result = await this.productModel
+        .findOneAndUpdate(
+          { _id: productId },
+          { $set: input },
+          { new: true, runValidators: true },
+        )
+        .exec();
+    } catch (err) {
+      console.error("Error, model:updateChosenProduct:", err);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+    }
 
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result;
   }
 }
