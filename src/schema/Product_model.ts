@@ -1,10 +1,9 @@
-// PRODUCT SCHEMA: "products" collection. Restoran menyusidagi har bir mahsulot.
+// PRODUCT SCHEMA: "products" collection. Pet shop'dagi har bir mahsulot (ozuqa, o'yinchoq, aksessuar...).
 import mongoose, { Schema } from "mongoose";
 import {
   ProductCollection,
-  ProductSize,
   ProductStatus,
-  ProductVolume,
+  ProductTarget,
 } from "../libs/enums/product_enum";
 
 const productSchema = new Schema(
@@ -16,11 +15,18 @@ const productSchema = new Schema(
       default: ProductStatus.PAUSE,
     },
 
-    // Kategoriya majburiy (DISH, SALAD, DESSERT, DRINK, OTHER).
+    // Kategoriya majburiy (FOOD, SNACK, TOY, CARE, ACCESSORY).
     productCollection: {
       type: String,
       enum: ProductCollection,
       required: true,
+    },
+
+    // Kimga: it, mushuk yoki ikkalasiga. Default ALL.
+    productTarget: {
+      type: String,
+      enum: ProductTarget,
+      default: ProductTarget.ALL,
     },
 
     productName: {
@@ -28,29 +34,28 @@ const productSchema = new Schema(
       required: true,
     },
 
+    // Brend (masalan Royal Canin, ANF). Qidiruv va filter uchun.
+    productBrand: {
+      type: String,
+    },
+
+    // Narx wonda, butun son (Koreyada tiyin yo'q).
     productPrice: {
       type: Number,
       required: true,
+      min: 0,
     },
 
-    // Omborda qolgan soni.
+    // Omborda qolgan soni. Buyurtmada atomik kamayadi, 0 dan pastga tushmaydi.
     productLeftCount: {
       type: Number,
       required: true,
+      min: 0,
     },
 
-    // Porsiya o'lchami, default NORMAL.
-    productSize: {
-      type: String,
-      enum: ProductSize,
-      default: ProductSize.NORMAL,
-    },
-
-    // Ichimlik hajmi, default 1 litr.
-    productVolume: {
+    // Qadoq og'irligi kilogrammda (ozuqa uchun: 2kg, 6kg). O'yinchoq uchun bo'sh qolishi mumkin.
+    productWeightKg: {
       type: Number,
-      enum: ProductVolume,
-      default: ProductVolume.ONE,
     },
 
     productDesc: {
@@ -69,13 +74,10 @@ const productSchema = new Schema(
       default: 0,
     },
   },
-  { timestamps: true }, //updatedAt and createdAt
+  { timestamps: true },
 );
 
-// Murakkab unique index: bir xil nom + o'lcham + hajmdagi mahsulotni ikki marta yaratib bo'lmaydi.
-productSchema.index(
-  { productName: 1, productSize: 1, productVolume: 1 },
-  { unique: true },
-);
+// Bir xil nom + og'irlikdagi mahsulotni ikki marta yaratib bo'lmaydi (6kg va 2kg alohida mahsulot).
+productSchema.index({ productName: 1, productWeightKg: 1 }, { unique: true });
 
 export default mongoose.model("Product", productSchema);
