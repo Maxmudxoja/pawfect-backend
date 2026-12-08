@@ -70,8 +70,11 @@ app.use(
       maxAge: 1000 * 3600 * 6, //6 soat
     },
     store: store,
-    resave: true,
-    saveUninitialized: true,
+    // resave: false — o'zgarmagan session har so'rovda qayta yozilmaydi.
+    // saveUninitialized: false — bo'sh session (login qilinmagan: SPA, curl, mehmon) bazaga yozilmaydi va cookie berilmaydi;
+    // session faqat admin login/signup'da req.session.member yozilganda yaratiladi.
+    resave: false,
+    saveUninitialized: false,
   }),
 );
 
