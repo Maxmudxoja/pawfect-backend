@@ -5,7 +5,7 @@ import { Response } from "express";
 import { T } from "../libs/types/common";
 import PetService from "../models/Pet.service";
 import { ExtendedRequest } from "../libs/types/member";
-import { PetInput, PetUpdateInput } from "../libs/types/pet";
+import { PetInput, PetUpdateInput, Vaccination } from "../libs/types/pet";
 import Errors, { HttpCode } from "../libs/Errors";
 
 const petService = new PetService();
@@ -115,6 +115,31 @@ petController.removePet = async (req: ExtendedRequest, res: Response) => {
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error removePet ", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
+    else res.status(Errors.standard.code).json(Errors.standard);
+  }
+};
+
+// POST /pet/vaccination/add -> body: { petId, vaccineName, vaccinatedAt, nextDueAt? }.
+// Faqat shu 3 ta emlash maydoni olinadi; sana tekshiruvlari service'da (xato bo'lsa 400).
+petController.addVaccination = async (req: ExtendedRequest, res: Response) => {
+  try {
+    console.log("addVaccination");
+    const body = req.body ?? {};
+    const input: Vaccination = {
+      vaccineName: body.vaccineName,
+      vaccinatedAt: body.vaccinatedAt,
+      nextDueAt: body.nextDueAt,
+    };
+
+    const result = await petService.addVaccination(
+      req.member,
+      body.petId,
+      input,
+    );
+    res.status(HttpCode.CREATED).json(result);
+  } catch (err) {
+    console.log("Error addVaccination ", err);
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }

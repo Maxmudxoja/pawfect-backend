@@ -126,4 +126,13 @@ router.post(
 // shu userning pet'ini soft delete qiladi (petStatus = DELETE, bazadan o'chmaydi).
 router.post("/pet/delete", memberController.verifyAuth, petController.removePet);
 
+// POST /pet/vaccination/add kelsa verifyAuth userni tekshiradi, keyin addVaccination body'dagi
+// { petId, vaccineName, vaccinatedAt, nextDueAt? } ni $push bilan shu userning pet'i petVaccinations ga qo'shadi.
+// vaccinatedAt kelajakda bo'lsa yoki nextDueAt vaccinatedAt dan oldin bo'lsa 400.
+router.post(
+  "/pet/vaccination/add",
+  memberController.verifyAuth,
+  petController.addVaccination,
+);
+
 export default router;
