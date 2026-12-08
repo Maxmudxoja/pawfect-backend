@@ -32,6 +32,13 @@ export enum Message {
   WRONG_PASSWORD = "Wrong password inserted , please try again !",
   NOT_AUTHENTICATED = "You are not logged in !",
   TOKEN_CREATION_FAILED = "Token creation error!",
+
+  // Pet (hayvon kartasi) ga oid xabarlar.
+  PET_NOT_FOUND = "Pet not found !",
+  INVALID_DATE = "Invalid date !",
+  VACCINE_NAME_REQUIRED = "Vaccine name is required !",
+  FUTURE_VACCINATION_DATE = "Vaccination date cannot be in the future !",
+  NEXT_DUE_BEFORE_VACCINATED = "Next due date must be after vaccination date !",
 }
 
 // Error classidan meros olgan custom xato: ichida HTTP code va message saqlaydi.
