@@ -35,6 +35,8 @@ export enum Message {
   TOKEN_CREATION_FAILED = "Token creation error!",
   MEMBER_NOT_FOUND = "Member not found !",
   SHOP_MEMBER_PROTECTED = "Shop account cannot be changed here !",
+  SHOP_ALREADY_EXISTS = "Shop admin already exists, please login !",
+  IMAGE_REQUIRED = "Please upload an image !",
 
   // Fayl yuklash (uploader) ga oid xabarlar.
   ONLY_IMAGES_ALLOWED = "Only jpeg, jpg, png, webp images are allowed !",

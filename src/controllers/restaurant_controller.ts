@@ -49,22 +49,31 @@ restaurantController.getLogin = (req: Request, res: Response) => {
   }
 };
 
-// POST /admin/signup -> rasm majburiy (req.file bo'lmasa xato), memberType ni RESTAURANT qilib yaratadi,
-// natijani req.session.member ga yozadi, session saqlangach /admin/product/all ga redirect qiladi.
+// POST /admin/signup -> rasm majburiy (bo'lmasa IMAGE_REQUIRED). Body WHITELIST: faqat memberNick, memberPhone, memberPassword,
+// memberAddress, memberDesc olinadi; memberType server tomonda SHOP qilib qo'yiladi (memberStatus, memberPoints kelsa ham tashlanadi).
+// Natija req.session.member ga yoziladi, session saqlangach /admin/product/all ga redirect. Xato bo'lsa yuklangan rasm o'chiriladi.
 restaurantController.processSignup = async (
   req: AdminRequest,
   res: Response,
 ) => {
   try {
     console.log("Process Sign Up");
-    console.log(req.body);
     const file = req.file;
-    if (!file)
-      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    if (!file) throw new Errors(HttpCode.BAD_REQUEST, Message.IMAGE_REQUIRED);
 
-    const newMember: MemberInput = req.body;
-    newMember.memberImage = file?.path.replace(/\\/g, "/");
-    newMember.memberType = MemberType.SHOP;
+    const body = req.body ?? {};
+    const newMember: MemberInput = {
+      memberNick: trimText(body.memberNick),
+      memberPhone: trimText(body.memberPhone),
+      memberPassword: body.memberPassword,
+      memberType: MemberType.SHOP,
+      memberImage: file.path.replace(/\\/g, "/"),
+    };
+    if (body.memberAddress !== undefined)
+      newMember.memberAddress = trimText(body.memberAddress);
+    if (body.memberDesc !== undefined)
+      newMember.memberDesc = trimText(body.memberDesc);
+
     const result = await memberService.processSignup(newMember);
 
     req.session.member = result;
@@ -74,8 +83,9 @@ restaurantController.processSignup = async (
   } catch (err) {
     console.log("Error processing sign up ", err);
     removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
+    // Faqat o'zimizning Errors xabarlari ko'rsatiladi (mongoose / ichki xato matni foydalanuvchiga chiqmaydi).
     const message =
-      err instanceof Error ? err.message : Message.SOMETHING_WENT_WRONG;
+      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
     res.send(
       ` <script> alert("${message}"); window.location.replace("/admin/signup")</script>`,
     );
@@ -201,5 +211,11 @@ restaurantController.verifyRestaurant = (
     );
   }
 };
+
+// Formadan kelgan qiymat satr bo'lsa bo'shliqlardan tozalaydi; satr bo'lmasa (obyekt, massiv) bo'sh satr —
+// keyin mongoose required tekshiruvi 400 qaytaradi.
+function trimText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
 
 export default restaurantController;

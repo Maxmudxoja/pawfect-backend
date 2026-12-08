@@ -23,7 +23,7 @@ routerAdmin
 
 // GET /admin/signup kelsa getSignup "signup" sahifasini ko'rsatadi.
 // POST /admin/signup kelsa avval makeUploader("members") multer "memberImage" faylini ./uploads/members ga saqlab req.file ga qo'yadi,
-// keyin processSignup rasm majburiyligini tekshiradi, memberType = RESTAURANT qilib yangi restoran yaratadi,
+// keyin processSignup rasm majburiyligini tekshiradi, body whitelist qilinadi, memberType = SHOP bilan admin yaratadi,
 // sessionga saqlaydi va /admin/product/all ga redirect qiladi.
 routerAdmin
   .get(`/signup`, restaurantController.getSignup)

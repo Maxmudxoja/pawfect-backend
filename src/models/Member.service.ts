@@ -161,16 +161,18 @@ class MemberService {
 
   /**SSR*/
 
-  // Admin signup: tizimda faqat BITTA restoran bo'lishi mumkin, allaqachon bor bo'lsa 400.
-  // Keyin parolni hash qilib RESTAURANT turidagi member yaratadi.
+  // Admin (SHOP) signup: tizimda faqat bitta SHOP bo'ladi — bor bo'lsa 400 SHOP_ALREADY_EXISTS. Parol bcrypt bilan hash qilinadi.
+  // Nick/telefon band bo'lsa (unique index, E11000) 400 USED_NICK_PHONE, majburiy maydon yetishmasa 400 BAD_REQUEST.
+  // memberType controller'da SHOP qilib qo'yilgan (body'dan olinmaydi).
   public async processSignup(input: MemberInput): Promise<Member> {
     const exist = await this.memberModel
-      .findOne({
-        memberType: MemberType.SHOP,
-      })
+      .exists({ memberType: MemberType.SHOP })
       .exec();
-    if (exist) throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
+    if (exist)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SHOP_ALREADY_EXISTS);
 
+    if (typeof input.memberPassword !== "string" || !input.memberPassword)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
     const salt = await bcrypt.genSalt();
     input.memberPassword = await bcrypt.hash(input.memberPassword, salt);
 
@@ -178,13 +180,16 @@ class MemberService {
       const result = await this.memberModel.create(input);
       result.memberPassword = "";
       return result;
-    } catch (err) {
+    } catch (err: any) {
+      console.log("Error, model processSignup:", err?.message);
+      if (err?.code === 11000)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
+      if (err instanceof mongoose.Error.ValidationError)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
     }
-
-    // const tempResult = new this.memberModel(input);
-    // const result = await tempResult.save();
   }
+
 
   // Admin login (faqat SHOP). Member topilmasa yoki SHOP bo'lmasa — bir xil NO_MEMBER_NICK: nick mavjudligi ham,
   // "admin emas"ligi ham oshkor qilinmaydi. BLOCK / DELETE -> BLOCKED_USER. Parol shu tekshiruvlardan keyin bcrypt bilan solishtiriladi.
