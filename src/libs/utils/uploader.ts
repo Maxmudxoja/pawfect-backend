@@ -1,3 +1,4 @@
+import fs from "fs";
 import path from "path";
 import multer from "multer";
 import { v4 } from "uuid";
@@ -7,8 +8,9 @@ import { v4 } from "uuid";
 // address = papka nomi ("members" yoki "products").
 function getTargetImageStorage(address: any) {
   return multer.diskStorage({
-    // Fayl ./uploads/<address> papkasiga saqlanadi.
+    // Fayl ./uploads/<address> papkasiga saqlanadi. Papka yo'q bo'lsa avtomatik yaratiladi (recursive: true -> bor bo'lsa xato bermaydi).
     destination: function (req, file, cb) {
+      fs.mkdirSync(`./uploads/${address}`, { recursive: true });
       cb(null, `./uploads/${address}`);
     },
     // Fayl nomi: tasodifiy uuid + asl kengaytma (.jpg, .png). Bir xil nomli fayllar bir-birini bosib ketmasligi uchun.
