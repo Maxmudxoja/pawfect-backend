@@ -43,11 +43,11 @@ export interface OrderItemInput {
   itemQuantity: number;
 }
 
-// getMyOrders uchun req.query dan tuziladigan filter: sahifa, limit va qaysi statusdagi buyurtmalar.
+// getMyOrders uchun req.query dan tuziladigan filter: sahifa, limit va ixtiyoriy status.
 export interface OrderInquiry {
   page: number;
   limit: number;
-  orderStatus: OrderStatus;
+  orderStatus?: OrderStatus;
 }
 
 // updateOrder da keladigan ma'lumot: qaysi buyurtma va qaysi yangi status.

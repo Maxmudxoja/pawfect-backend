@@ -20,8 +20,10 @@ import {
   DELIVERY_FEE,
   FREE_DELIVERY_MIN,
   ORDER_ITEM_MAX_QUANTITY,
+  ORDER_TRANSITIONS,
   OrderStatus,
 } from "../libs/enums/order_enum";
+import { T } from "../libs/types/common";
 import { ProductStatus } from "../libs/enums/product_enum";
 import MemberService from "./Member.service";
 
@@ -150,8 +152,8 @@ class OrderService {
     );
   }
 
-  // Login bo'lgan userning berilgan statusdagi buyurtmalari (aggregation pipeline):
-  // $match -> faqat shu user + status, $sort -> eng yangilari oldin, $skip/$limit -> pagination,
+  // Login bo'lgan userning buyurtmalari (aggregation pipeline):
+  // $match -> faqat shu user (+ ixtiyoriy status), $sort -> eng yangilari oldin, $skip/$limit -> pagination,
   // 1-$lookup -> orderItems collection'idan shu buyurtma itemlarini "orderItems" ga qo'shadi,
   // 2-$lookup -> o'sha itemlarning productId lari bo'yicha products dan "productData" ni qo'shadi.
   public async getMyOrders(
@@ -159,15 +161,15 @@ class OrderService {
     inquiry: OrderInquiry,
   ): Promise<Order[]> {
     const memberId = shapeIntoMongooseObjectId(member._id);
-    const matches = { memberId: memberId, orderStatus: inquiry.orderStatus };
+    const match: T = { memberId: memberId };
+    if (inquiry.orderStatus) match.orderStatus = inquiry.orderStatus;
 
-    const result = await this.orderModel
+    return await this.orderModel
       .aggregate([
-        { $match: matches },
-        { $sort: { updatedAt: -1 } },
+        { $match: match },
+        { $sort: { updatedAt: -1, _id: -1 } },
         { $skip: (inquiry.page - 1) * inquiry.limit },
         { $limit: inquiry.limit },
-
         {
           $lookup: {
             from: "orderItems",
@@ -186,35 +188,49 @@ class OrderService {
         },
       ])
       .exec();
-
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
   }
 
-  // Buyurtma statusini o'zgartirish: faqat o'z buyurtmasini (memberId + orderId mos kelsa) yangilaydi.
-  // Topilmasa 304 UPDATE_FAILED. Yangi status PROCESS bo'lsa (user to'lov qildi), userga +1 ball qo'shiladi.
+  // Buyurtma statusini o'zgartirish (faqat o'z buyurtmasi):
+  // 1) Noto'g'ri / boshqaniki / topilmagan orderId -> 404.
+  // 2) ORDER_TRANSITIONS ga ko'ra eski -> yangi o'tish ruxsat etilmagan bo'lsa -> 400.
+  // 3) Shartli (atomik) update: { _id, memberId, orderStatus: eski }. Ikki so'rov bir vaqtda kelsa faqat bittasi o'tadi,
+  //    ikkinchisi null oladi -> 400. Shuning uchun o'tish (va ball) faqat bir marta bo'ladi.
+  // 4) PAUSE -> PROCESS (to'lov) muvaffaqiyatli bo'lsa userga +1 ball.
   public async updateOrder(
     member: Member,
     input: OrderUpdateInput,
   ): Promise<Order> {
-    const memberId = shapeIntoMongooseObjectId(member._id),
-      orderId = shapeIntoMongooseObjectId(input.orderId),
-      orderStatus = input.orderStatus;
+    const memberId = shapeIntoMongooseObjectId(member._id);
+    if (
+      typeof input.orderId !== "string" ||
+      !mongoose.isValidObjectId(input.orderId)
+    )
+      throw new Errors(HttpCode.NOT_FOUND, Message.ORDER_NOT_FOUND);
+    const orderId = shapeIntoMongooseObjectId(input.orderId);
+    const nextStatus = input.orderStatus;
+
+    const order = await this.orderModel
+      .findOne({ _id: orderId, memberId: memberId })
+      .lean<Order>()
+      .exec();
+    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.ORDER_NOT_FOUND);
+
+    const prevStatus = order.orderStatus;
+    if (!ORDER_TRANSITIONS[prevStatus].includes(nextStatus))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_TRANSITION);
 
     const result = await this.orderModel
       .findOneAndUpdate(
-        {
-          memberId: memberId,
-          _id: orderId,
-        },
-        { orderStatus: orderStatus },
+        { _id: orderId, memberId: memberId, orderStatus: prevStatus },
+        { $set: { orderStatus: nextStatus } },
         { new: true },
       )
+      .lean<Order>()
       .exec();
+    if (!result)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_TRANSITION);
 
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-
-    if (orderStatus === OrderStatus.PROCESS) {
+    if (prevStatus === OrderStatus.PAUSE && nextStatus === OrderStatus.PROCESS) {
       const updatedMember = await this.memberService.addUserPoint(member, 1);
       console.log("addUserPoint result:", updatedMember?.memberPoints ?? null);
     }

@@ -39,24 +39,26 @@ orderController.createOrder = async (req: ExtendedRequest, res: Response) => {
   }
 };
 
-// GET /order/all -> req.query dan page, limit, orderStatus ni olib OrderInquiry tuzadi va userning buyurtmalarini qaytaradi.
+// GET /order/all?orderStatus=&page=&limit= -> userning buyurtmalari (orderItems, productData bilan).
+// orderStatus ixtiyoriy, OrderStatus enum'ida bo'lmasa 400. page/limit noto'g'ri yoki yo'q bo'lsa default 1/10, limit max 50.
 orderController.getMyOrders = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("getMyOrders");
-
     const { page, limit, orderStatus } = req.query;
-    console.log("req.query: ", req.query);
-
     const inquiry: OrderInquiry = {
-      page: Number(page),
-      limit: Number(limit),
-      orderStatus: orderStatus as OrderStatus,
+      page: toPositiveInt(page, 1),
+      limit: Math.min(toPositiveInt(limit, 10), 50),
     };
-    console.log("inquiry: ", inquiry);
+
+    if (orderStatus !== undefined) {
+      const status = String(orderStatus);
+      if (!Object.values(OrderStatus).includes(status as OrderStatus))
+        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+      inquiry.orderStatus = status as OrderStatus;
+    }
 
     const result = await orderService.getMyOrders(req.member, inquiry);
-
-    res.status(HttpCode.CREATED).json(result);
+    res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error getMyOrders ", err);
     if (err instanceof Errors) res.status(err.code).json(err);
@@ -64,22 +66,33 @@ orderController.getMyOrders = async (req: ExtendedRequest, res: Response) => {
   }
 };
 
-// POST /order/update -> req.body { orderId, orderStatus } bilan userning buyurtmasi statusini o'zgartiradi.
+// POST /order/update -> body: { orderId, orderStatus }. Faqat shu ikki maydon olinadi (whitelist).
+// orderStatus OrderStatus enum'ida bo'lmasa 400; o'tish qoidalari (ORDER_TRANSITIONS) service'da tekshiriladi.
 orderController.updateOrder = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("updateOrder");
+    const body = req.body ?? {};
+    if (!Object.values(OrderStatus).includes(body.orderStatus))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
 
-    const input: OrderUpdateInput = req.body;
-    console.log("input: ", input);
+    const input: OrderUpdateInput = {
+      orderId: body.orderId,
+      orderStatus: body.orderStatus,
+    };
 
     const result = await orderService.updateOrder(req.member, input);
-
-    res.status(HttpCode.CREATED).json(result);
+    res.status(HttpCode.OK).json(result);
   } catch (err) {
-    console.log("Error getMyOrders ", err);
+    console.log("Error updateOrder ", err);
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
+
+// Query qiymatini musbat butun songa o'giradi: berilmasa yoki noto'g'ri bo'lsa default qaytaradi.
+function toPositiveInt(value: any, defaultValue: number): number {
+  const num = Number(value);
+  return Number.isInteger(num) && num >= 1 ? num : defaultValue;
+}
 
 export default orderController;

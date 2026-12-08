@@ -60,6 +60,8 @@ export enum Message {
   INVALID_ORDER_ITEMS = "Order must contain a valid list of items !",
   INVALID_ITEM_QUANTITY = "Item quantity must be a positive whole number within the allowed limit !",
   OUT_OF_STOCK = "Not enough stock for this product !",
+  ORDER_NOT_FOUND = "Order not found !",
+  INVALID_ORDER_TRANSITION = "This order status cannot be changed !",
 
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",

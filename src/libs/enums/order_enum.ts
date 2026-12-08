@@ -7,6 +7,16 @@ export enum OrderStatus {
   DELETE = "DELETE",
 }
 
+// User uchun qaysi holatdan qaysi holatga o'tish mumkin (BOOKING_TRANSITIONS kabi). Service shu jadval bilan tekshiradi:
+// PAUSE -> PROCESS (to'lov), PAUSE -> DELETE (bekor qilish), PROCESS -> FINISH (qabul qildim). Boshqa hammasi -> 400.
+// Shunday qilib PROCESS -> PAUSE -> PROCESS aylanmasi bilan ball yig'ib bo'lmaydi.
+export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  [OrderStatus.PAUSE]: [OrderStatus.PROCESS, OrderStatus.DELETE],
+  [OrderStatus.PROCESS]: [OrderStatus.FINISH],
+  [OrderStatus.FINISH]: [],
+  [OrderStatus.DELETE]: [],
+};
+
 // Yetkazish (Koreya, wonda): mahsulotlar summasi FREE_DELIVERY_MIN va undan ko'p bo'lsa bepul, aks holda DELIVERY_FEE.
 export const FREE_DELIVERY_MIN = 50000;
 export const DELIVERY_FEE = 3000;

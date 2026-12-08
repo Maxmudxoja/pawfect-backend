@@ -78,8 +78,8 @@ router.post(
   orderController.createOrder,
 );
 
-// GET /order/all kelsa verifyAuth userni tekshiradi, keyin getMyOrders req.query dan page, limit, orderStatus ni olib
-// faqat shu userning (req.member) buyurtmalarini filter bo'yicha qaytaradi.
+// GET /order/all kelsa verifyAuth userni tekshiradi, keyin getMyOrders req.query dan page, limit (default 1/10, max 50)
+// va ixtiyoriy orderStatus ni olib faqat shu userning (req.member) buyurtmalarini qaytaradi.
 router.get(
   "/order/all",
   memberController.verifyAuth,
@@ -87,7 +87,8 @@ router.get(
 );
 
 // POST /order/update kelsa verifyAuth userni tekshiradi, keyin updateOrder req.body (orderId, yangi status)
-// bo'yicha shu userning buyurtmasini yangilaydi.
+// bo'yicha shu userning buyurtmasini ORDER_TRANSITIONS ga ko'ra yangilaydi (PAUSE->PROCESS / PAUSE->DELETE / PROCESS->FINISH,
+// boshqasi 400). PAUSE->PROCESS muvaffaqiyatli bo'lsa +1 ball.
 router.post(
   "/order/update",
   memberController.verifyAuth,
