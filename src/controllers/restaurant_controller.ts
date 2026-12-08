@@ -80,7 +80,7 @@ restaurantController.processSignup = async (
   }
 };
 
-// POST /admin/login -> nick/parolni tekshiradi, req.session.member ga yozadi, saqlangach /admin/product/all ga redirect qiladi.
+// POST /admin/login -> faqat ACTIVE SHOP member: nick/parolni tekshiradi, req.session.member ga yozadi, saqlangach /admin/product/all ga redirect qiladi.
 restaurantController.processLogin = async (
   req: AdminRequest,
   res: Response,
@@ -88,8 +88,11 @@ restaurantController.processLogin = async (
   try {
     console.log("Process Login");
 
-    console.log("Request Body: ", req.body);
-    const input: LoginInput = req.body;
+    // Parol log'ga yozilmaydi; body'dan faqat nick va parol olinadi.
+    const input: LoginInput = {
+      memberNick: req.body?.memberNick,
+      memberPassword: req.body?.memberPassword,
+    };
     const result = await memberService.processLogin(input);
 
     req.session.member = result;

@@ -186,22 +186,28 @@ class MemberService {
     // const result = await tempResult.save();
   }
 
-  // Admin login: nick bo'yicha topadi, bcrypt bilan parolni tekshiradi, to'g'ri bo'lsa memberni qaytaradi (controller uni session'ga yozadi).
+  // Admin login (faqat SHOP). Member topilmasa yoki SHOP bo'lmasa — bir xil NO_MEMBER_NICK: nick mavjudligi ham,
+  // "admin emas"ligi ham oshkor qilinmaydi. BLOCK / DELETE -> BLOCKED_USER. Parol shu tekshiruvlardan keyin bcrypt bilan solishtiriladi.
+  // nick/parol satr bo'lmasa (masalan {"$ne": null} obyekti) ham NO_MEMBER_NICK / WRONG_PASSWORD — query injection'ga yo'l yo'q.
   public async processLogin(input: LoginInput): Promise<Member> {
+    if (typeof input?.memberNick !== "string")
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+
     const member = await this.memberModel
       .findOne(
         { memberNick: input.memberNick },
-        { memberNick: 1, memberPassword: 1 },
+        { memberNick: 1, memberPassword: 1, memberType: 1, memberStatus: 1 },
       )
       .exec();
 
-    if (!member) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+    if (!member || member.memberType !== MemberType.SHOP)
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+    if (member.memberStatus !== MemberStatus.ACTIVE)
+      throw new Errors(HttpCode.FORBIDDEN, Message.BLOCKED_USER);
 
-    const isMatch = await bcrypt.compare(
-      input.memberPassword,
-      member.memberPassword!,
-    );
-
+    const isMatch =
+      typeof input.memberPassword === "string" &&
+      (await bcrypt.compare(input.memberPassword, member.memberPassword!));
     if (!isMatch) {
       throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD);
     }
