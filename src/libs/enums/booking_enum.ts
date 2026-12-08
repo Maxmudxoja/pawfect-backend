@@ -35,3 +35,6 @@ export const BOOKING_MAX_DAYS = 30;
 
 // Egasining iltimosi (memberRequest) maksimal uzunligi, belgilarda.
 export const MEMBER_REQUEST_MAX_LENGTH = 500;
+
+// Bekor qilish chegarasi: boshlanishiga shuncha daqiqadan kam qolgan bronni egasi bekor qila olmaydi.
+export const CANCEL_LIMIT_MINUTES = 120;

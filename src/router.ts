@@ -179,4 +179,22 @@ router.post(
   bookingController.createBooking,
 );
 
+// GET /booking/my kelsa verifyAuth userni tekshiradi, keyin getMyBookings req.query dagi bookingStatus, page, limit bo'yicha
+// faqat shu userning bronlarini petData, serviceData, groomerData ($lookup) bilan qaytaradi.
+// BOOKED / CHECKED_IN -> eng yaqini tepada, qolganlari -> eng yangisi tepada.
+router.get(
+  "/booking/my",
+  memberController.verifyAuth,
+  bookingController.getMyBookings,
+);
+
+// POST /booking/cancel kelsa verifyAuth userni tekshiradi, keyin cancelBooking body'dagi bookingId bo'yicha
+// shu userning bronini BOOKING_TRANSITIONS ga ko'ra CANCELLED qiladi (boshlanishiga 120 daqiqadan kam qolgan bo'lsa 400)
+// va bronning bookingSlots yozuvlarini o'chiradi — vaqt yana bo'shaydi.
+router.post(
+  "/booking/cancel",
+  memberController.verifyAuth,
+  bookingController.cancelBooking,
+);
+
 export default router;

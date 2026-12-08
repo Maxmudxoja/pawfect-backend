@@ -51,6 +51,9 @@ export enum Message {
   BOOKING_TOO_SOON = "Booking time is too soon !",
   GROOMER_NOT_WORKING = "Groomer is not working at this time !",
   INVALID_MEMBER_REQUEST = "Member request must be a short text !",
+  BOOKING_NOT_FOUND = "Booking not found !",
+  INVALID_STATUS_TRANSITION = "This booking status cannot be changed !",
+  CANCEL_TOO_LATE = "It is too late to cancel this booking !",
 
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",

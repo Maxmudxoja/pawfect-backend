@@ -53,3 +53,10 @@ export interface AvailableSlot {
   startAt: string; // "2026-12-12T10:00:00+09:00"
   endAt: string;
 }
+
+// GET /booking/my query'si: sahifalash va ixtiyoriy status filtri.
+export interface BookingInquiry {
+  page: number;
+  limit: number;
+  bookingStatus?: BookingStatus;
+}

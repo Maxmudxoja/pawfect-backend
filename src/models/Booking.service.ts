@@ -16,10 +16,13 @@ import {
   AvailableSlot,
   Booking,
   BookingInput,
+  BookingInquiry,
 } from "../libs/types/booking";
 import { Groomer, Service } from "../libs/types/service";
 import { T } from "../libs/types/common";
 import {
+  BOOKING_TRANSITIONS,
+  CANCEL_LIMIT_MINUTES,
   BOOKING_LEAD_MINUTES,
   BOOKING_MAX_DAYS,
   BookingStatus,
@@ -260,6 +263,102 @@ class BookingService {
     }
 
     return booking.toJSON() as unknown as Booking;
+  }
+
+  // Shu user'ning bronlari (Burak'dagi getMyOrders kabi aggregation):
+  // $match (memberId + ixtiyoriy status) -> $sort startAt -> $skip/$limit -> $lookup petData, serviceData, groomerData.
+  // Saralash: BOOKED / CHECKED_IN (kelgusi bronlar) -> startAt: 1 (eng yaqini tepada),
+  // DONE / CANCELLED / NO_SHOW va status berilmasa -> startAt: -1 (eng yangisi tepada).
+  public async getMyBookings(
+    member: Member,
+    inquiry: BookingInquiry,
+  ): Promise<Booking[]> {
+    const memberId = shapeIntoMongooseObjectId(member._id);
+    const match: T = { memberId: memberId };
+    if (inquiry.bookingStatus) match.bookingStatus = inquiry.bookingStatus;
+
+    const upcoming = [BookingStatus.BOOKED, BookingStatus.CHECKED_IN];
+    const direction =
+      inquiry.bookingStatus && upcoming.includes(inquiry.bookingStatus)
+        ? 1
+        : -1;
+
+    return await this.bookingModel
+      .aggregate([
+        { $match: match },
+        { $sort: { startAt: direction, _id: direction } },
+        { $skip: (inquiry.page - 1) * inquiry.limit },
+        { $limit: inquiry.limit },
+        {
+          $lookup: {
+            from: "pets",
+            localField: "petId",
+            foreignField: "_id",
+            as: "petData",
+          },
+        },
+        {
+          $lookup: {
+            from: "services",
+            localField: "serviceId",
+            foreignField: "_id",
+            as: "serviceData",
+          },
+        },
+        {
+          $lookup: {
+            from: "groomers",
+            localField: "groomerId",
+            foreignField: "_id",
+            as: "groomerData",
+          },
+        },
+      ])
+      .exec();
+  }
+
+  // Egasi o'z bronini bekor qiladi.
+  // 1) Faqat o'zining broni (boshqaniki / noto'g'ri id -> 404).
+  // 2) BOOKING_TRANSITIONS ga ko'ra joriy holatdan CANCELLED ga o'tish mumkin bo'lishi kerak (aks holda 400).
+  // 3) Boshlanishiga CANCEL_LIMIT_MINUTES dan kam qolgan bo'lsa 400.
+  // 4) Status shartli (atomik) yangilanadi: shu orada status o'zgargan bo'lsa (masalan admin CHECKED_IN qildi) -> 400.
+  // 5) Keyin bronning slotlari o'chiriladi — vaqt yana bo'shaydi. Tartib ataylab shunday:
+  //    avval status, keyin slotlar (teskarisida BOOKED bron slotsiz qolib, vaqti ikkinchi marta sotilishi mumkin edi).
+  public async cancelBooking(member: Member, bookingId: any): Promise<Booking> {
+    const memberId = shapeIntoMongooseObjectId(member._id);
+    const id = this.shapeId(bookingId, Message.BOOKING_NOT_FOUND);
+
+    const booking = await this.bookingModel
+      .findOne({ _id: id, memberId: memberId })
+      .lean<Booking>()
+      .exec();
+    if (!booking)
+      throw new Errors(HttpCode.NOT_FOUND, Message.BOOKING_NOT_FOUND);
+
+    if (
+      !BOOKING_TRANSITIONS[booking.bookingStatus].includes(
+        BookingStatus.CANCELLED,
+      )
+    )
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_STATUS_TRANSITION);
+
+    const msLeft = new Date(booking.startAt).getTime() - Date.now();
+    if (msLeft < CANCEL_LIMIT_MINUTES * MINUTE_MS)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CANCEL_TOO_LATE);
+
+    const result = await this.bookingModel
+      .findOneAndUpdate(
+        { _id: id, memberId: memberId, bookingStatus: booking.bookingStatus },
+        { $set: { bookingStatus: BookingStatus.CANCELLED } },
+        { new: true },
+      )
+      .lean<Booking>()
+      .exec();
+    if (!result)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_STATUS_TRANSITION);
+
+    await this.bookingSlotModel.deleteMany({ bookingId: id }).exec();
+    return result;
   }
 
   /** Yordamchi funksiyalar */
