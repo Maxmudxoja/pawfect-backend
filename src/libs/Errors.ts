@@ -33,6 +33,8 @@ export enum Message {
   WRONG_PASSWORD = "Wrong password inserted , please try again !",
   NOT_AUTHENTICATED = "You are not logged in !",
   TOKEN_CREATION_FAILED = "Token creation error!",
+  MEMBER_NOT_FOUND = "Member not found !",
+  SHOP_MEMBER_PROTECTED = "Shop account cannot be changed here !",
 
   // Fayl yuklash (uploader) ga oid xabarlar.
   ONLY_IMAGES_ALLOWED = "Only jpeg, jpg, png, webp images are allowed !",

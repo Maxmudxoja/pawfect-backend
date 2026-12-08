@@ -3,8 +3,13 @@
 import { NextFunction, Request, Response } from "express";
 import { T } from "../libs/types/common";
 import MemberService from "../models/Member.service";
-import { AdminRequest, LoginInput, MemberInput } from "../libs/types/member";
-import { MemberType } from "../libs/enums/member_enum";
+import {
+  AdminMemberUpdateInput,
+  AdminRequest,
+  LoginInput,
+  MemberInput,
+} from "../libs/types/member";
+import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 
 const memberService = new MemberService();
@@ -130,11 +135,23 @@ restaurantController.getUsers = async (req: Request, res: Response) => {
   }
 };
 
-// POST /admin/user/edit -> req.body dagi _id bo'yicha userni yangilaydi va JSON { data } qaytaradi (sahifadagi JS axios bilan chaqiradi).
+// POST /admin/user/edit -> body: { _id, memberStatus }. Faqat shu ikki maydon olinadi (whitelist): memberType, memberPoints
+// va boshqalar kelsa ham e'tiborsiz qoladi. memberStatus faqat ACTIVE yoki BLOCK, aks holda 400. JSON { data } qaytaradi.
 restaurantController.updateChosenUser = async (req: Request, res: Response) => {
   try {
     console.log("Update Chosen Users");
-    const result = await memberService.updateChosenUser(req.body);
+    const body = req.body ?? {};
+    if (
+      body.memberStatus !== MemberStatus.ACTIVE &&
+      body.memberStatus !== MemberStatus.BLOCK
+    )
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+
+    const input: AdminMemberUpdateInput = {
+      _id: body._id,
+      memberStatus: body.memberStatus,
+    };
+    const result = await memberService.updateChosenUser(input);
     res.status(HttpCode.OK).json({ data: result });
   } catch (err) {
     console.log("Error updateChosenUser ", err);

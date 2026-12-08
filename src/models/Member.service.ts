@@ -6,10 +6,12 @@ import {
   Member,
   MemberInput,
   MemberUpdateInput,
+  AdminMemberUpdateInput,
 } from "../libs/types/member";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 
 // Controller'lar `new MemberService()` qilib shu class metodlarini chaqiradi.
@@ -203,16 +205,33 @@ class MemberService {
     return result;
   }
 
-  // Admin tanlagan userni (input._id) yangilaydi, masalan memberStatus ni BLOCK qilish.
-  public async updateChosenUser(input: MemberUpdateInput): Promise<Member> {
-    input._id = shapeIntoMongooseObjectId(input._id);
-    const result = await this.memberModel
-      .findByIdAndUpdate({ _id: input._id }, input, { new: true })
+  // Admin tanlagan userning FAQAT memberStatus ini o'zgartiradi (ACTIVE / BLOCK, controller'da tekshirilgan).
+  // Noto'g'ri yoki topilmagan id -> 404, SHOP turidagi member -> 403. Update shartida ham memberType USER
+  // turadi, shuning uchun SHOP hujjati hech qachon o'zgarmaydi.
+  public async updateChosenUser(input: AdminMemberUpdateInput): Promise<Member> {
+    if (typeof input._id !== "string" || !mongoose.isValidObjectId(input._id))
+      throw new Errors(HttpCode.NOT_FOUND, Message.MEMBER_NOT_FOUND);
+    const memberId = shapeIntoMongooseObjectId(input._id);
+
+    const member = await this.memberModel
+      .findById(memberId)
+      .select("memberType")
+      .lean()
       .exec();
+    if (!member) throw new Errors(HttpCode.NOT_FOUND, Message.MEMBER_NOT_FOUND);
+    if (member.memberType !== MemberType.USER)
+      throw new Errors(HttpCode.FORBIDDEN, Message.SHOP_MEMBER_PROTECTED);
 
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+    const result = await this.memberModel
+      .findOneAndUpdate(
+        { _id: memberId, memberType: MemberType.USER },
+        { $set: { memberStatus: input.memberStatus } },
+        { new: true, runValidators: true },
+      )
+      .exec();
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.MEMBER_NOT_FOUND);
 
-    return result;
+    return result.toObject() as Member;
   }
 }
 

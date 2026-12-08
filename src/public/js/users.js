@@ -22,7 +22,9 @@ $(function () {
       })
       .catch((err) => {
         console.log(err);
-        alert("User update failed!");
+        // Server xabari (masalan 400 / 403 / 404) bo'lsa o'shani ko'rsatadi.
+        const message = err.response && err.response.data && err.response.data.message;
+        alert(message || "User update failed!");
       });
   });
 });

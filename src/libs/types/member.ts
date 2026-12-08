@@ -52,6 +52,12 @@ export interface MemberUpdateInput {
   memberImage?: string;
 }
 
+// Admin panel (POST /admin/user/edit): faqat user statusini o'zgartirish. Boshqa maydonlar qabul qilinmaydi.
+export interface AdminMemberUpdateInput {
+  _id: string;
+  memberStatus: MemberStatus.ACTIVE | MemberStatus.BLOCK;
+}
+
 // SPA uchun kengaytirilgan Request: verifyAuth/retrieveAuth req.member ni qo'shadi,
 // multer esa req.file (bitta fayl) yoki req.files (bir nechta fayl) ni qo'shadi.
 export interface ExtendedRequest extends Request {
