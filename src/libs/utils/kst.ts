@@ -2,6 +2,9 @@
 // Server UTC'da yoki boshqa mintaqada ishlashi mumkin, shuning uchun hech qayerda server'ning
 // mahalliy vaqtiga (getHours, getDay, setHours ...) tayanilmaydi: hammasi "+09:00" yoki getUTC* orqali.
 
+// Avtomatik ishlar (node-cron) shu vaqt zonasida ishlaydi.
+export const KST_TIMEZONE = "Asia/Seoul";
+
 export const MINUTE_MS = 60 * 1000;
 export const DAY_MS = 24 * 60 * MINUTE_MS;
 const KST_OFFSET_MS = 9 * 60 * MINUTE_MS;

@@ -44,3 +44,16 @@ export const NO_SHOW_AFTER_MINUTES = 30;
 
 // Groomer izohi (groomerNote -> pet.petCareNotes) maksimal uzunligi, belgilarda.
 export const GROOMER_NOTE_MAX_LENGTH = 1000;
+
+// AVTOMATIK ISHLAR (src/jobs/bookingCleanup.job.ts, har 10 daqiqada):
+// BOOKED bron boshlanishidan shuncha daqiqa o'tsa avtomatik NO_SHOW bo'ladi (admin qo'lda 30 daqiqadan keyin qila oladi).
+export const AUTO_NO_SHOW_AFTER_MINUTES = 60;
+
+// Slotsiz (yoki slotlari to'liq bo'lmagan) BOOKED bron yaratilganiga shuncha daqiqa o'tsa buzilgan hisoblanib o'chiriladi.
+export const SLOTLESS_BOOKING_GRACE_MINUTES = 5;
+
+// NO_SHOW bildirishnomasi startAt'i oxirgi shuncha kun ichidagi NO_SHOW bronlar uchun yoziladi (yo'qolgan xabarni tiklash oynasi).
+export const NO_SHOW_NOTIFY_LOOKBACK_DAYS = 2;
+
+// Tozalash ishining jadvali (cron ifodasi, Asia/Seoul): har 10 daqiqada.
+export const BOOKING_CLEANUP_CRON = "*/10 * * * *";
