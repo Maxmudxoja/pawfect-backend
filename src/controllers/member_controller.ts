@@ -13,6 +13,7 @@ import {
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import AuthService from "../models/Auth.Service";
 import { AUTH_TIMER, authCookieOptions } from "../libs/config";
+import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
 
 const memberService = new MemberService();
 // Barcha handler'lar shu objectga metod sifatida qo'shiladi va router'da memberController.xxx ko'rinishida ishlatiladi.
@@ -116,6 +117,7 @@ memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("updateMember ", err);
+    removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }

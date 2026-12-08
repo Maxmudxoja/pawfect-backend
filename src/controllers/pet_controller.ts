@@ -7,6 +7,7 @@ import PetService from "../models/Pet.service";
 import { ExtendedRequest } from "../libs/types/member";
 import { PetInput, PetUpdateInput, Vaccination } from "../libs/types/pet";
 import Errors, { HttpCode } from "../libs/Errors";
+import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
 
 const petService = new PetService();
 // Barcha handler'lar shu objectga metod sifatida qo'shiladi va router'da petController.xxx ko'rinishida ishlatiladi.
@@ -58,6 +59,7 @@ petController.createPet = async (req: ExtendedRequest, res: Response) => {
     res.status(HttpCode.CREATED).json(result);
   } catch (err) {
     console.log("Error createPet ", err);
+    removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }
@@ -102,6 +104,7 @@ petController.updatePet = async (req: ExtendedRequest, res: Response) => {
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error updatePet ", err);
+    removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }

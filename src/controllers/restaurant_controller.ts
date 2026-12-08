@@ -11,6 +11,7 @@ import {
 } from "../libs/types/member";
 import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
+import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
 
 const memberService = new MemberService();
 const restaurantController: T = {};
@@ -72,6 +73,7 @@ restaurantController.processSignup = async (
     });
   } catch (err) {
     console.log("Error processing sign up ", err);
+    removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
     const message =
       err instanceof Error ? err.message : Message.SOMETHING_WENT_WRONG;
     res.send(

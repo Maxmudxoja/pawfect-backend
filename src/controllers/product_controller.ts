@@ -1,6 +1,7 @@
 // PRODUCT CONTROLLER: ham SPA (JSON), ham admin SSR (EJS) uchun mahsulot handler'lari.
 import { Request, Response } from "express";
 import Errors, { HttpCode, Message } from "../libs/Errors";
+import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
 import { T } from "../libs/types/common";
 import ProductService from "../models/Product.service";
 import {
@@ -107,6 +108,7 @@ productController.createNewProduct = async (
     );
   } catch (err) {
     console.log("Error create new product ", err);
+    removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
 
     const message =
       err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
