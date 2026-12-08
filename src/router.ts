@@ -9,6 +9,8 @@ import memberController from "./controllers/member_controller";
 import productController from "./controllers/product_controller";
 import orderController from "./controllers/order_controller";
 import petController from "./controllers/pet_controller";
+import serviceController from "./controllers/service_controller";
+import groomerController from "./controllers/groomer_controller";
 
 /** MEMBER */
 // router objectiga GET /member/restaurant so'rovi kelsa memberController.getRestaurant ishga tushadi:
@@ -134,5 +136,25 @@ router.post(
   memberController.verifyAuth,
   petController.addVaccination,
 );
+
+/** Service */
+
+// GET /service/all kelsa getServices ishga tushadi: faqat ACTIVE xizmatlarni qaytaradi,
+// ixtiyoriy ?serviceCategory=GROOMING|BATH|CARE bo'yicha filtrlaydi. Login kerak emas.
+router.get("/service/all", serviceController.getServices);
+
+// GET /service/:id kelsa avval retrieveAuth ishlaydi: token bo'lsa req.member ga userni yozadi, bo'lmasa ham davom etadi (login ixtiyoriy).
+// Keyin getService id bo'yicha bitta ACTIVE xizmatni qaytaradi; login bo'lgan user birinchi marta ochsa View (SERVICE) yoziladi.
+// ACTIVE bo'lmasa yoki id noto'g'ri bo'lsa 404.
+router.get(
+  "/service/:id",
+  memberController.retrieveAuth,
+  serviceController.getService,
+);
+
+/** Groomer */
+
+// GET /groomer/all kelsa getGroomers faqat ACTIVE groomerlarni ish jadvali (workDays, workStart, workEnd) bilan qaytaradi. Login kerak emas.
+router.get("/groomer/all", groomerController.getGroomers);
 
 export default router;

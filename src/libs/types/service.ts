@@ -49,3 +49,8 @@ export interface GroomerInput {
   workStart?: string;
   workEnd?: string;
 }
+
+// GET /service/all query'si: ixtiyoriy kategoriya filtri.
+export interface ServiceInquiry {
+  serviceCategory?: ServiceCategory;
+}

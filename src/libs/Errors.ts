@@ -37,6 +37,10 @@ export enum Message {
   ONLY_IMAGES_ALLOWED = "Only jpeg, jpg, png, webp images are allowed !",
   FILE_TOO_LARGE = "File size must be 5 MB or less !",
 
+  // Service / Groomer ga oid xabarlar.
+  SERVICE_NOT_FOUND = "Service not found !",
+  INVALID_SERVICE_CATEGORY = "Invalid service category !",
+
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",
   INVALID_DATE = "Invalid date !",
