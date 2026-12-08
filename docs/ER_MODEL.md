@@ -13,6 +13,7 @@ Backend: Node/Express + TypeScript + Mongoose. Frontend: React + Redux Toolkit (
 7. [Aggregation natijalari (frontend type'lari)](#7-aggregation-natijalari-frontend-typelari)
 8. [Frontend Redux state xaritasi](#8-frontend-redux-state-xaritasi)
 9. [Ikki router: kim qaysi collection'ga yozadi](#9-ikki-router-kim-qaysi-collectionga-yozadi)
+10. [Bron qilish oqimi](#10-bron-qilish-oqimi)
 
 ---
 
@@ -362,3 +363,56 @@ Burak'dagidek ikkita router: `router.ts` (SPA, JWT, JSON) va `router-admin.ts` (
 | groomers | o'qiydi | yaratadi, jadval belgilaydi | — |
 | bookings | yaratadi, faqat BOOKED holatdagini bekor qiladi | CHECKED_IN, DONE, CANCELLED | NO_SHOW |
 | bookingSlots | bron bilan birga avtomatik | bron bilan birga avtomatik | bekor bo'lganda o'chiriladi |
+
+---
+
+## 10. Bron qilish oqimi
+
+Kod: `src/models/Booking.service.ts`, vaqt yordamchilari: `src/libs/utils/kst.ts`.
+Konstantalar (`booking_enum.ts`): `SLOT_MINUTES = 30`, `BOOKING_LEAD_MINUTES = 60`, `BOOKING_MAX_DAYS = 30`, `CANCEL_LIMIT_MINUTES = 120`.
+
+**Vaqt.** Hamma hisob Koreya vaqtida (UTC+09:00, yozgi vaqt yo'q). Sana doim aniq offset bilan quriladi:
+`new Date(`${date}T${HH:mm}:00+09:00`)`. Hafta kuni sanadan olinadi (0 = yakshanba) va `groomer.workDays` bilan solishtiriladi.
+Server mintaqasi (UTC, Seul va h.k.) natijaga ta'sir qilmaydi. Clientdan keladigan `startAt` da offset (`+09:00` yoki `Z`) bo'lishi shart.
+
+### Availability (`GET /booking/availability`)
+
+1. `date` to'g'ri va bron oynasi ichida (bugun .. bugun + 30 kun), aks holda 400.
+2. Pet — shu user'niki va ACTIVE; service — ACTIVE (aks holda 404).
+3. `durationMin = service.servicePricing[pet.petSize].durationMin`.
+4. ACTIVE groomerlar (yoki berilgan bittasi), shu hafta kuni ishlaydiganlari.
+5. Kunning barcha band slotlari **bitta so'rov** bilan olinadi (`groomerId $in`, `slotStart` shu kun ichida).
+   Bazaga jami 4 ta so'rov — groomerlar soniga bog'liq emas.
+6. Har groomer uchun `workStart` dan `workEnd - durationMin` gacha har 30 daqiqada nomzod vaqt.
+   Nomzod bo'sh = uning barcha 30 daqiqalik slotlari band emas va u hozirdan kamida 60 daqiqa keyin.
+7. Natija `startAt` bo'yicha saralangan `AvailableSlot[]`.
+
+### Slot band qilish + kompensatsiya (`POST /booking/create`)
+
+```
+1. Tekshiruvlar: pet egasi, service/groomer ACTIVE, 30 daqiqaga karrali, >= hozir + 60 daqiqa,
+   30 kun ichida, groomer shu kuni va shu soatlarda ishlaydi, pet'ning BOOKED/CHECKED_IN broni bilan ustma-ust emas.
+2. Narx, davomiylik, petSizeAtBooking, endAt — server hisoblaydi.
+3. Booking yaratiladi.
+4. Uning slotlari insertMany qilinadi: 10:00–11:30 -> {groomer, 10:00}, {groomer, 10:30}, {groomer, 11:00}.
+5. E11000 (duplicate key) bo'lsa — kompensatsiya:
+     bookingSlots.deleteMany({ bookingId })  +  bookings.deleteOne({ _id })   -> 409 "This time slot is already taken"
+```
+
+Nega ishonchli (transaction'siz ham):
+- **Yagona hakam — `{groomerId, slotStart}` UNIQUE index.** MongoDB bitta kalitni faqat bitta hujjatga beradi (atomik).
+  Parallel so'rovlarning kesishgan slotlaridan har biri faqat bittasiga tegadi, shuning uchun ikkala bron ham
+  to'liq slotlar to'plamini ola olmaydi — ikki marta bron qilish mumkin emas.
+- **Kompensatsiya faqat o'zinikini o'chiradi.** `insertMany` birinchi dublikatda to'xtaydi, undan oldingi slotlar yozilib
+  qolishi mumkin; `deleteMany({ bookingId })` faqat shu bronning slotlarini o'chiradi — g'olibning slotlarida boshqa bookingId bor.
+- Yutqazgan so'rovning qisman slotlari bir necha millisekund turadi; shu oraliqda uchinchi so'rov ham 409 olishi mumkin.
+  Bu xavfsiz tomondagi xato (qayta urinish kifoya).
+- Bekor qilishda tartib: avval status `CANCELLED` (shartli atomik update), keyin slotlar o'chiriladi.
+
+### Ma'lum cheklovlar
+
+- **Slotsiz BOOKED bron.** Agar server Booking yaratgandan keyin, slotlarni yozishdan (yoki kompensatsiyadan) oldin
+  o'chib qolsa, slotsiz `BOOKED` bron qolishi mumkin. U ikki marta bron qilishga olib kelmaydi (vaqt band qilinmagan),
+  lekin ortiqcha yozuv bo'lib qoladi. Keyinchalik cron tozalaydi: slotlari yo'q va bir necha daqiqadan eski `BOOKED` bronlar.
+- **Pet ustma-ustligi poygadan himoyalanmagan.** Bitta pet'ni bir vaqtda ikki *turli* groomerga parallel bron qilish
+  nazariy jihatdan o'tib ketishi mumkin (tekshiruv oddiy `exists` so'rovi). Yopish uchun pet bo'yicha ham slot kerak bo'ladi.
