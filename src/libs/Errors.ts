@@ -41,6 +41,10 @@ export enum Message {
   SERVICE_NOT_FOUND = "Service not found !",
   INVALID_SERVICE_CATEGORY = "Invalid service category !",
 
+  // Booking (bron) ga oid xabarlar.
+  GROOMER_NOT_FOUND = "Groomer not found !",
+  BOOKING_DATE_OUT_OF_RANGE = "Booking date is out of the allowed range !",
+
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",
   INVALID_DATE = "Invalid date !",

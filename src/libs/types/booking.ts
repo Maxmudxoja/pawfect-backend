@@ -45,3 +45,11 @@ export interface BookingStatusInput {
   bookingStatus: BookingStatus;
   groomerNote?: string;
 }
+
+// GET /booking/availability javobidagi bitta bo'sh vaqt. Vaqtlar Koreya vaqtida, "+09:00" bilan.
+export interface AvailableSlot {
+  groomerId: string;
+  groomerName: string;
+  startAt: string; // "2026-12-12T10:00:00+09:00"
+  endAt: string;
+}

@@ -11,6 +11,7 @@ import orderController from "./controllers/order_controller";
 import petController from "./controllers/pet_controller";
 import serviceController from "./controllers/service_controller";
 import groomerController from "./controllers/groomer_controller";
+import bookingController from "./controllers/booking_controller";
 
 /** MEMBER */
 // router objectiga GET /member/restaurant so'rovi kelsa memberController.getRestaurant ishga tushadi:
@@ -156,5 +157,17 @@ router.get(
 
 // GET /groomer/all kelsa getGroomers faqat ACTIVE groomerlarni ish jadvali (workDays, workStart, workEnd) bilan qaytaradi. Login kerak emas.
 router.get("/groomer/all", groomerController.getGroomers);
+
+/** Booking */
+
+// GET /booking/availability kelsa verifyAuth userni tekshiradi, keyin getAvailability req.query dagi
+// serviceId, petId, date (YYYY-MM-DD, Koreya vaqti) va ixtiyoriy groomerId bo'yicha bo'sh vaqtlarni hisoblaydi:
+// davomiylik = xizmat narxlari[pet o'lchami], har ACTIVE groomerning ish soatlari ichida har 30 daqiqada nomzod,
+// bookingSlots da band bo'lmaganlari va hozirdan kamida 60 daqiqa keyingilari qaytariladi (vaqt bo'yicha saralangan).
+router.get(
+  "/booking/availability",
+  memberController.verifyAuth,
+  bookingController.getAvailability,
+);
 
 export default router;

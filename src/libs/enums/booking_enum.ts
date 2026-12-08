@@ -26,3 +26,9 @@ export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
 
 // Jadval qadami: hamma vaqtlar 30 daqiqalik bo'laklarga bo'linadi (10:00, 10:30, 11:00 ...).
 export const SLOT_MINUTES = 30;
+
+// Oldindan bron muddati: startAt kamida hozirdan shuncha daqiqa keyin bo'lishi kerak (availability ham, create ham).
+export const BOOKING_LEAD_MINUTES = 60;
+
+// Bron oynasi: bugundan (Koreya vaqti) boshlab shuncha kun ichida bron qilish mumkin.
+export const BOOKING_MAX_DAYS = 30;
