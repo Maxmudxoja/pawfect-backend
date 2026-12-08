@@ -225,6 +225,7 @@ Qoida: *"Birga o'qiladi va soni cheklangan → embed. Mustaqil yashaydi yoki ko'
 | Collection | Index | Nega kerak |
 |---|---|---|
 | `members` | `memberNick` unique, `memberPhone` unique | Burak'dagidek |
+| `members` | **`memberType` UNIQUE, partial: `{memberType: "SHOP"}`** | Tizimda faqat bitta SHOP (admin) bo'lishining kafolati; USER'lar index'ga kirmaydi |
 | `products` | `{productName, productWeightKg}` unique | 2kg va 6kg qadoq alohida mahsulot |
 | `services` | `serviceName` unique | Bir xil nomli xizmat bo'lmasin |
 | `pets` | `ownerId` | "Mening hayvonlarim" so'rovi tez ishlasin |

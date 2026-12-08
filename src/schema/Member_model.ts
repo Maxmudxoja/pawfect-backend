@@ -65,5 +65,12 @@ const memberSchema = new Schema(
   { timestamps: true }, //updatedAt and createdAt
 );
 
+// Tizimda faqat BITTA SHOP (admin) bo'lishi kafolati: partial unique index faqat memberType = "SHOP" hujjatlarga qo'llanadi
+// (USER'lar bu index'ga kirmaydi). Ikki admin signup bir vaqtda kelsa ham ikkinchisi E11000 oladi.
+memberSchema.index(
+  { memberType: 1 },
+  { unique: true, partialFilterExpression: { memberType: MemberType.SHOP } },
+);
+
 // Schema'dan "Member" modeli yaratiladi (collection nomi avtomatik "members"). Service'lar shu model orqali bazaga murojaat qiladi.
 export default mongoose.model("Member", memberSchema);

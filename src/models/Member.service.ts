@@ -179,7 +179,8 @@ class MemberService {
 
   /**SSR*/
 
-  // Admin (SHOP) signup: tizimda faqat bitta SHOP bo'ladi — bor bo'lsa 400 SHOP_ALREADY_EXISTS. Parol bcrypt bilan hash qilinadi.
+  // Admin (SHOP) signup: tizimda faqat bitta SHOP bo'ladi — bor bo'lsa 400 SHOP_ALREADY_EXISTS. Oldindan tekshiruv tushunarli xabar
+  // uchun; kafolat esa partial unique index'da (bir vaqtdagi ikki signup -> E11000 -> SHOP_ALREADY_EXISTS). Parol bcrypt bilan hash qilinadi.
   // Nick/telefon band bo'lsa (unique index, E11000) 400 USED_NICK_PHONE, majburiy maydon yetishmasa 400 BAD_REQUEST.
   // memberType controller'da SHOP qilib qo'yilgan (body'dan olinmaydi).
   public async processSignup(input: MemberInput): Promise<Member> {
@@ -200,6 +201,9 @@ class MemberService {
       return result;
     } catch (err: any) {
       console.log("Error, model processSignup:", err?.message);
+      // E11000: memberType index'i (ikkinchi SHOP, poyga holati) yoki nick/telefon index'i.
+      if (err?.code === 11000 && err?.keyPattern?.memberType)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.SHOP_ALREADY_EXISTS);
       if (err?.code === 11000)
         throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
       if (err instanceof mongoose.Error.ValidationError)
