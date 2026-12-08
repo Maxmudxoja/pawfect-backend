@@ -5,7 +5,8 @@
 //
 // FAQAT sinovlarda yaratilgan USER member'lar o'chiriladi: nick'i sinov prefiksi + raqamlar (unix vaqt) bo'lganlar,
 // masalan "bkA1796734141". Ular bilan birga ularning pets, bookings, bookingSlots, views, orders/orderItems yozuvlari ham o'chadi.
-// services, groomers, SHOP member, products va boshqa (haqiqiy) userlarga TEGILMAYDI.
+// Sinov admin'i ham o'chadi: FAQAT nick'i aynan "pawfect_admin" bo'lgan SHOP (va uning admin session'lari).
+// services, groomers, boshqa SHOP member (haqiqiy admin), products va boshqa (haqiqiy) userlarga TEGILMAYDI.
 // Oxirida uploads/ ichidagi hech bir hujjatga bog'lanmagan rasmlar ko'rsatiladi (o'chirilmaydi).
 //
 // Mongoose modellari emas, xom collection'lar ishlatiladi: model import qilinsa autoIndex fonda index qura boshlaydi,
@@ -23,6 +24,8 @@ import mongoose from "mongoose";
 // shunda "svcMaster" kabi haqiqiy nick tasodifan tushib qolmaydi.
 const TEST_NICK_PREFIXES = ["petA", "petB", "svc", "bkA", "bkB"];
 const TEST_NICK_REGEX = new RegExp(`^(${TEST_NICK_PREFIXES.join("|")})\\d+$`);
+// Sinovlarda yaratilgan admin (SHOP) — faqat shu aniq nick. Haqiqiy admin boshqa nick bilan yaratiladi.
+const TEST_SHOP_NICK = "pawfect_admin";
 
 const UPLOADS_DIR = path.resolve(process.cwd(), "uploads");
 
@@ -54,12 +57,17 @@ async function main() {
   console.log(isConfirmed ? "MODE: DELETE (--yes)\n" : "MODE: DRY RUN (o'chirish uchun: npm run reset:test -- --yes)\n");
 
   try {
-    // 1) Sinov member'lari: faqat USER va nick sinov prefiksi + raqamlar.
+    // 1) Sinov member'lari: USER va nick sinov prefiksi + raqamlar, yoki aynan TEST_SHOP_NICK nick'li SHOP.
     const members = await db
       .collection("members")
       .find(
-        { memberType: "USER", memberNick: { $regex: TEST_NICK_REGEX } },
-        { projection: { memberNick: 1, memberImage: 1 } },
+        {
+          $or: [
+            { memberType: "USER", memberNick: { $regex: TEST_NICK_REGEX } },
+            { memberType: "SHOP", memberNick: TEST_SHOP_NICK },
+          ],
+        },
+        { projection: { memberNick: 1, memberType: 1, memberImage: 1 } },
       )
       .toArray();
     const memberIds = members.map((member) => member._id);
@@ -97,10 +105,14 @@ async function main() {
       ],
       ["bookings", { _id: { $in: bookingIds } }],
       ["pets", { _id: { $in: petIds } }],
+      // Admin session'lari (express-session store): session.member._id ObjectId sifatida saqlanadi.
+      ["sessions", { "session.member._id": { $in: memberIds } }],
       ["members", { _id: { $in: memberIds } }],
     ];
 
-    console.log(`Sinov member'lari (${members.length}): ${members.map((m) => m.memberNick).join(", ") || "-"}`);
+    console.log(
+      `Sinov member'lari (${members.length}): ${members.map((m) => (m.memberType === "SHOP" ? `${m.memberNick} (SHOP)` : m.memberNick)).join(", ") || "-"}`,
+    );
     for (const [collection, filter] of plan) {
       const count = await db.collection(collection).countDocuments(filter);
       console.log(`  ${collection.padEnd(13)} ${count}`);
