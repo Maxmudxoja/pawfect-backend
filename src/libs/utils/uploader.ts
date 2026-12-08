@@ -1,11 +1,21 @@
 import fs from "fs";
-import path from "path";
 import multer from "multer";
 import { v4 } from "uuid";
 import { Request, RequestHandler, Response } from "express";
 import Errors, { HttpCode, Message } from "../Errors";
 
 /** MULTER IMAGE UPLOADER **/
+
+// Ruxsat etilgan rasm turlari (mimetype) va ularga mos kengaytma. Fayl nomi kengaytmasi FAQAT shu yerdan olinadi,
+// clientdan kelgan originalname ishlatilmaydi (masalan "hack.html" diskka .html bo'lib yozilmasligi uchun).
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+// Maksimal fayl hajmi (5 MB).
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 // multer diskStorage: yuklangan fayl qayerga va qanday nom bilan saqlanishini belgilaydi.
 // address = papka nomi ("members" yoki "products").
 function getTargetImageStorage(address: any) {
@@ -15,18 +25,16 @@ function getTargetImageStorage(address: any) {
       fs.mkdirSync(`./uploads/${address}`, { recursive: true });
       cb(null, `./uploads/${address}`);
     },
-    // Fayl nomi: tasodifiy uuid + asl kengaytma (.jpg, .png). Bir xil nomli fayllar bir-birini bosib ketmasligi uchun.
+    // Fayl nomi: tasodifiy uuid + mimetype'ga mos kengaytma (.jpg, .png, .webp). Asl nom/kengaytma ishlatilmaydi.
+    // fileFilter faqat IMAGE_EXTENSIONS dagi turlarni o'tkazadi, shuning uchun kengaytma doim topiladi.
     filename: function (req, file, cb) {
-      const extension = path.parse(file.originalname).ext;
+      const extension = IMAGE_EXTENSIONS[file.mimetype];
       const random_name = v4() + extension;
       cb(null, random_name);
     },
   });
 }
 
-// Ruxsat etilgan rasm turlari (mimetype) va maksimal hajm (5 MB).
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 // fileFilter: rasm bo'lmagan fayl kelsa multer'ni Errors bilan to'xtatadi (fayl diskka yozilmaydi).
 function imageFileFilter(
@@ -34,7 +42,8 @@ function imageFileFilter(
   file: Express.Multer.File,
   cb: multer.FileFilterCallback,
 ) {
-  if (ALLOWED_IMAGE_TYPES.includes(file.mimetype)) cb(null, true);
+  if (Object.prototype.hasOwnProperty.call(IMAGE_EXTENSIONS, file.mimetype))
+    cb(null, true);
   else cb(new Errors(HttpCode.BAD_REQUEST, Message.ONLY_IMAGES_ALLOWED));
 }
 

@@ -27,8 +27,16 @@ const store = new MongoDBStore({
 const app = express();
 // public papkasidagi fayllar (css, js, img) to'g'ridan-to'g'ri brauzerga beriladi.
 app.use(express.static(path.join(__dirname, `public`)));
-// /uploads/... yo'li orqali yuklangan rasmlar (members, products) ochiq beriladi.
-app.use("/uploads", express.static("./uploads"));
+// /uploads/... yo'li orqali yuklangan rasmlar (members, products, pets) ochiq beriladi.
+// "X-Content-Type-Options: nosniff": brauzer faylni Content-Type'dan boshqa narsa (masalan HTML/JS) deb taxmin qilib ishga tushirmasin.
+app.use(
+  "/uploads",
+  express.static("./uploads", {
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  }),
+);
 // HTML form (x-www-form-urlencoded) dan kelgan ma'lumotni req.body ga o'giradi (admin EJS formalar uchun).
 app.use(express.urlencoded({ extended: true }));
 // JSON body ni req.body ga o'giradi (React SPA so'rovlari uchun).
