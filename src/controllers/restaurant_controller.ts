@@ -11,6 +11,7 @@ import {
 } from "../libs/types/member";
 import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
+import { parseLoginInput } from "../libs/utils/loginInput";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
 
 const memberService = new MemberService();
@@ -100,11 +101,8 @@ restaurantController.processLogin = async (
   try {
     console.log("Process Login");
 
-    // Parol log'ga yozilmaydi; body'dan faqat nick va parol olinadi.
-    const input: LoginInput = {
-      memberNick: req.body?.memberNick,
-      memberPassword: req.body?.memberPassword,
-    };
+    // Parol log'ga yozilmaydi; body'dan faqat nick va parol olinadi, satr bo'lmasa yoki bo'sh bo'lsa 400.
+    const input: LoginInput = parseLoginInput(req.body);
     const result = await memberService.processLogin(input);
 
     req.session.member = result;
@@ -113,11 +111,14 @@ restaurantController.processLogin = async (
     });
   } catch (err) {
     console.log("Error processing login ", err);
-    const message =
-      err instanceof Error ? err.message : Message.SOMETHING_WENT_WRONG;
-    res.send(
-      ` <script> alert("${message}"); window.location.replace("/admin/login")</script>`,
-    );
+    // Javob baribir alert'li HTML (brauzer uni ko'rsatadi), lekin HTTP status xato kodini bildiradi (masalan 400).
+    // Faqat o'zimizning Errors xabarlari ko'rsatiladi, ichki xato matni chiqmaydi.
+    const error = err instanceof Errors ? err : Errors.standard;
+    res
+      .status(error.code)
+      .send(
+        ` <script> alert("${error.message}"); window.location.replace("/admin/login")</script>`,
+      );
   }
 };
 

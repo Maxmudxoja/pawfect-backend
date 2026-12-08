@@ -12,6 +12,7 @@ import {
 } from "../libs/types/member";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { MemberType } from "../libs/enums/member_enum";
+import { parseLoginInput } from "../libs/utils/loginInput";
 import AuthService from "../models/Auth.Service";
 import { AUTH_TIMER, authCookieOptions } from "../libs/config";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
@@ -55,11 +56,11 @@ memberController.signup = async (req: Request, res: Response) => {
   }
 };
 
-// POST /member/login -> nick/parolni tekshiradi, token yaratib cookie'ga yozadi, { member, accessToken } qaytaradi.
+// POST /member/login -> nick/parol satr bo'lmasa yoki bo'sh bo'lsa 400 (parseLoginInput). Keyin nick/parolni tekshiradi, token yaratib cookie'ga yozadi, { member, accessToken } qaytaradi.
 memberController.login = async (req: Request, res: Response) => {
   try {
     console.log("Login");
-    const input: LoginInput = req.body,
+    const input: LoginInput = parseLoginInput(req.body),
       result = await memberService.login(input),
       token = await authService.createToken(result);
 
