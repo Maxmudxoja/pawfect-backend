@@ -6,6 +6,7 @@ const routerAdmin = express.Router();
 
 import restaurantController from "./controllers/restaurant_controller";
 import productController from "./controllers/product_controller";
+import bookingController from "./controllers/booking_controller";
 import makeUploader from "./libs/utils/uploader";
 
 /** Restaurants**/
@@ -63,6 +64,17 @@ routerAdmin.post(
   `/product/:id`,
   restaurantController.verifyRestaurant,
   productController.updateChosenProduct,
+);
+
+/** Booking (grooming jadvali) **/
+
+// GET /admin/booking/schedule?date=YYYY-MM-DD kelsa verifyRestaurant admin (SHOP) ni tekshiradi, keyin getSchedule
+// shu kunning (default: bugun, Koreya vaqti) jadvalini "schedule" EJS sahifasida render qiladi:
+// ustunlar = shu kuni ishlaydigan groomerlar, qatorlar = 30 daqiqalik vaqtlar, bronlar o'z ustun va qatorlarida.
+routerAdmin.get(
+  "/booking/schedule",
+  restaurantController.verifyRestaurant,
+  bookingController.getSchedule,
 );
 
 /** Users Member controller**/

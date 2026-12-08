@@ -60,3 +60,74 @@ export interface BookingInquiry {
   limit: number;
   bookingStatus?: BookingStatus;
 }
+
+/** ADMIN: kunlik grooming jadvali (views/schedule.ejs uchun tayyor ko'rinish) */
+
+// Jadval ustuni: groomer. isWorking = false bo'lsa groomer shu kuni ishlamaydi yoki INACTIVE,
+// lekin unda shu kungi bron bor — bron yashirin qolmasligi uchun ustun baribir ko'rsatiladi.
+export interface ScheduleGroomer {
+  _id: string;
+  groomerName: string;
+  workStart: string;
+  workEnd: string;
+  isWorking: boolean;
+  column: number; // 0 dan boshlab
+}
+
+// Pet kartochkasi modali uchun ma'lumot (groomer ish boshlashdan oldin ko'radi).
+export interface SchedulePetInfo {
+  petName: string;
+  petSpecies: string;
+  petBreed?: string;
+  petWeightKg?: number;
+  petCareNotes: string;
+  petAllergies: string[];
+  petVaccinations: { vaccineName: string; vaccinatedAt: string; nextDueAt?: string }[];
+}
+
+// Jadvaldagi bitta bron kartochkasi. rowStart / rowSpan — 30 daqiqalik qatorlar bo'yicha joylashuv,
+// lane / laneCount — bir groomer ustunida vaqti kesishgan kartochkalar (masalan CANCELLED + yangi bron) yonma-yon turishi uchun.
+export interface ScheduleCard {
+  bookingId: string;
+  bookingStatus: BookingStatus;
+  groomerId: string;
+  column: number;
+  rowStart: number;
+  rowSpan: number;
+  lane: number;
+  laneCount: number;
+  timeLabel: string; // "10:00–11:30"
+  petName: string;
+  petSpecies: string;
+  petSize: PetSize;
+  serviceName: string;
+  memberNick: string;
+  memberPhone: string;
+  memberRequest?: string;
+  groomerNote?: string;
+  bookingPrice: number;
+  actions: BookingStatus[]; // admin shu kartochkada bosishi mumkin bo'lgan status tugmalari
+  pet: SchedulePetInfo;
+}
+
+// Kun statistikasi. revenue — faqat BOOKED / CHECKED_IN / DONE bronlar narxi yig'indisi (wonda).
+export interface ScheduleStats {
+  total: number;
+  done: number;
+  pending: number;
+  cancelled: number;
+  revenue: number;
+}
+
+export interface DaySchedule {
+  date: string; // "YYYY-MM-DD" (KST)
+  weekday: number;
+  today: string;
+  prevDate: string;
+  nextDate: string;
+  rows: string[]; // ["10:00", "10:30", ...]
+  groomers: ScheduleGroomer[];
+  offHours: boolean[][]; // [column][row] — groomer ishlamaydigan katak
+  cards: ScheduleCard[];
+  stats: ScheduleStats;
+}

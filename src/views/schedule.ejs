@@ -1,0 +1,128 @@
+<%- include('includes/header') %>
+
+<link rel="stylesheet" type="text/css" href="/css/schedule.css" />
+
+<%
+  // Yordamchilar: hafta kuni nomi va won formati ("32,000원").
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const won = (value) => Number(value).toLocaleString("en-US") + "원";
+  const STATUS_CLASS = {
+    BOOKED: "status-booked",
+    CHECKED_IN: "status-checked-in",
+    DONE: "status-done",
+    CANCELLED: "status-off",
+    NO_SHOW: "status-off",
+  };
+%>
+
+<body>
+  <div class="schedule-container">
+    <%- include('includes/nav', { active: 'grooming' }) %>
+
+    <div class="schedule-frame">
+      <!-- SARLAVHA: sana va kunlar orasida yurish -->
+      <div class="schedule-header">
+        <span class="schedule-title">GROOMING SCHEDULE</span>
+        <div class="day-switcher">
+          <a class="btn btn-light" href="/admin/booking/schedule?date=<%= schedule.prevDate %>">&laquo; Prev</a>
+          <a class="btn <%= schedule.date === schedule.today ? 'btn-warning' : 'btn-light' %>" href="/admin/booking/schedule?date=<%= schedule.today %>">Today</a>
+          <a class="btn btn-light" href="/admin/booking/schedule?date=<%= schedule.nextDate %>">Next &raquo;</a>
+          <span class="current-date" id="schedule-date" data-date="<%= schedule.date %>">
+            <%= schedule.date %> (<%= WEEKDAYS[schedule.weekday] %>)
+          </span>
+        </div>
+      </div>
+
+      <!-- KUN STATISTIKASI -->
+      <div class="stats-row">
+        <div class="stat-box"><span class="stat-label">Total</span><span class="stat-value" id="stat-total"><%= schedule.stats.total %></span></div>
+        <div class="stat-box"><span class="stat-label">Done</span><span class="stat-value" id="stat-done"><%= schedule.stats.done %></span></div>
+        <div class="stat-box"><span class="stat-label">Waiting</span><span class="stat-value" id="stat-pending"><%= schedule.stats.pending %></span></div>
+        <div class="stat-box"><span class="stat-label">Cancelled / No-show</span><span class="stat-value" id="stat-cancelled"><%= schedule.stats.cancelled %></span></div>
+        <div class="stat-box"><span class="stat-label">Expected revenue</span><span class="stat-value" id="stat-revenue"><%= won(schedule.stats.revenue) %></span></div>
+      </div>
+
+      <% if (schedule.groomers.length === 0 || schedule.rows.length === 0) { %>
+        <div class="empty-day">No groomers are working and there are no bookings on this day.</div>
+      <% } else { %>
+      <!-- JADVAL: CSS grid. 1-ustun = vaqt, keyingilari = groomerlar; 1-qator = sarlavha, keyingilari = 30 daqiqalik vaqtlar. -->
+      <div
+        class="schedule-grid"
+        style="grid-template-columns: 70px repeat(<%= schedule.groomers.length %>, minmax(230px, 1fr)); grid-template-rows: 48px repeat(<%= schedule.rows.length %>, 64px);"
+      >
+        <div class="grid-corner" style="grid-row: 1; grid-column: 1"></div>
+
+        <% schedule.groomers.forEach(function (groomer) { %>
+          <div class="groomer-head <%= groomer.isWorking ? '' : 'groomer-off' %>" style="grid-row: 1; grid-column: <%= groomer.column + 2 %>" data-groomer-id="<%= groomer._id %>">
+            <span class="groomer-name"><%= groomer.groomerName %></span>
+            <span class="groomer-hours"><%= groomer.isWorking ? groomer.workStart + '–' + groomer.workEnd : 'day off' %></span>
+          </div>
+        <% }) %>
+
+        <% schedule.rows.forEach(function (row, r) { %>
+          <div class="time-label" style="grid-row: <%= r + 2 %>; grid-column: 1"><%= row %></div>
+          <% schedule.groomers.forEach(function (groomer) { %>
+            <div class="grid-cell <%= schedule.offHours[groomer.column][r] ? 'off-hours' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: <%= groomer.column + 2 %>"></div>
+          <% }) %>
+        <% }) %>
+
+        <!-- BRON KARTOCHKALARI: o'z groomer ustunida, davomiyligiga qarab rowSpan qatorni egallaydi -->
+        <% schedule.cards.forEach(function (card) { %>
+          <div
+            class="booking-card <%= STATUS_CLASS[card.bookingStatus] %>"
+            style="grid-row: <%= card.rowStart + 2 %> / span <%= card.rowSpan %>; grid-column: <%= card.column + 2 %>; width: calc(<%= 100 / card.laneCount %>% - 6px); margin-left: calc(<%= 100 * card.lane / card.laneCount %>% + 3px);"
+            data-booking-id="<%= card.bookingId %>"
+            data-groomer-id="<%= card.groomerId %>"
+            data-row-start="<%= card.rowStart %>"
+            data-row-span="<%= card.rowSpan %>"
+            data-status="<%= card.bookingStatus %>"
+            data-pet="<%= JSON.stringify(card.pet) %>"
+          >
+            <div class="card-top">
+              <span class="card-time"><%= card.timeLabel %></span>
+              <span class="card-status"><%= card.bookingStatus %></span>
+            </div>
+            <div class="card-pet" title="Pet card">
+              🐾 <b><%= card.petName %></b> · <%= card.petSpecies %> · <%= card.petSize %>
+            </div>
+            <div class="card-service"><%= card.serviceName %> · <%= won(card.bookingPrice) %></div>
+            <div class="card-owner"><%= card.memberNick %> · <%= card.memberPhone %></div>
+            <% if (card.memberRequest) { %>
+              <div class="card-request">“<%= card.memberRequest %>”</div>
+            <% } %>
+            <% if (card.groomerNote) { %>
+              <div class="card-note">Note: <%= card.groomerNote %></div>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- PET KARTOCHKASI MODALI: groomer ish boshlashdan oldin ko'radi. Matn JS'da .text() bilan qo'yiladi (XSS yo'q). -->
+    <div class="pf-modal-backdrop" id="pet-modal">
+      <div class="pf-modal">
+        <div class="pf-modal-head">
+          <span id="pet-modal-title"></span>
+          <button type="button" class="close pf-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="pf-modal-body">
+          <div class="pet-meta" id="pet-modal-meta"></div>
+          <h6>Care notes</h6>
+          <p id="pet-modal-notes"></p>
+          <h6>Allergies</h6>
+          <ul id="pet-modal-allergies"></ul>
+          <h6>Vaccinations</h6>
+          <table class="table table-sm">
+            <thead><tr><th>Vaccine</th><th>Date</th><th>Next due</th></tr></thead>
+            <tbody id="pet-modal-vaccinations"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="text/javascript" src="/js/schedule.js"></script>
+</body>
+
+<%- include('includes/footer') %>

@@ -17,6 +17,10 @@ import {
   Booking,
   BookingInput,
   BookingInquiry,
+  DaySchedule,
+  ScheduleCard,
+  ScheduleGroomer,
+  ScheduleStats,
 } from "../libs/types/booking";
 import { Groomer, Service } from "../libs/types/service";
 import { T } from "../libs/types/common";
@@ -40,6 +44,7 @@ import {
   hhmmToMinutes,
   isValidDateString,
   kstDate,
+  minutesToHhmm,
   toKstParts,
   todayKst,
   weekdayOf,
@@ -367,7 +372,236 @@ class BookingService {
     return result;
   }
 
+  /**SSR*/
+
+  // ADMIN: bitta kunning grooming jadvali (views/schedule.ejs uchun tayyor ko'rinish).
+  // 1) Shu kungi (KST) barcha bronlar BITTA aggregation bilan: pets, services, members ($lookup).
+  //    members dan faqat memberNick va memberPhone olinadi — parol va boshqa maydonlar javobga tushmaydi.
+  // 2) Ustunlar: shu kuni ishlaydigan ACTIVE groomerlar + shu kuni broni bor boshqa groomerlar (bron yashirin qolmasin).
+  // 3) Qatorlar: eng erta workStart (yoki bron) dan eng kech workEnd (yoki bron) gacha har 30 daqiqa.
+  // 4) Kartochka joyi: rowStart = (boshlanish - jadval boshi) / 30, rowSpan = davomiylik / 30.
+  // 5) Statistika: jami, bajarilgan (DONE), kutilayotgan (BOOKED + CHECKED_IN), bekor (CANCELLED + NO_SHOW),
+  //    taxminiy daromad — faqat BOOKED / CHECKED_IN / DONE narxlari yig'indisi.
+  public async getDaySchedule(date: string): Promise<DaySchedule> {
+    const dayStart = kstDate(date, 0);
+    const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+    const weekday = weekdayOf(date);
+
+    const bookings: T[] = await this.bookingModel
+      .aggregate([
+        { $match: { startAt: { $gte: dayStart, $lt: dayEnd } } },
+        { $sort: { startAt: 1, _id: 1 } },
+        {
+          $lookup: {
+            from: "pets",
+            localField: "petId",
+            foreignField: "_id",
+            as: "petData",
+          },
+        },
+        {
+          $lookup: {
+            from: "services",
+            localField: "serviceId",
+            foreignField: "_id",
+            as: "serviceData",
+          },
+        },
+        {
+          $lookup: {
+            from: "members",
+            localField: "memberId",
+            foreignField: "_id",
+            as: "memberData",
+          },
+        },
+        {
+          $addFields: {
+            memberData: {
+              $map: {
+                input: "$memberData",
+                as: "member",
+                in: {
+                  memberNick: "$$member.memberNick",
+                  memberPhone: "$$member.memberPhone",
+                },
+              },
+            },
+          },
+        },
+      ])
+      .exec();
+
+    // 2) Ustunlar.
+    const bookedGroomerIds = bookings.map((booking) => booking.groomerId);
+    const groomerDocs = await this.groomerModel
+      .find({
+        $or: [
+          { groomerStatus: GroomerStatus.ACTIVE, workDays: weekday },
+          { _id: { $in: bookedGroomerIds } },
+        ],
+      })
+      .sort({ createdAt: 1 })
+      .lean<Groomer[]>()
+      .exec();
+    const groomers: ScheduleGroomer[] = groomerDocs.map((groomer, index) => ({
+      _id: String(groomer._id),
+      groomerName: groomer.groomerName,
+      workStart: groomer.workStart,
+      workEnd: groomer.workEnd,
+      isWorking:
+        groomer.groomerStatus === GroomerStatus.ACTIVE &&
+        groomer.workDays.includes(weekday),
+      column: index,
+    }));
+    const columnOf = new Map(groomers.map((g) => [g._id, g.column]));
+
+    // 3) Qatorlar oralig'i (daqiqalarda, kun boshidan).
+    const startOf = (booking: T) => toKstParts(new Date(booking.startAt)).minutes;
+    const endOf = (booking: T) =>
+      startOf(booking) +
+      (new Date(booking.endAt).getTime() - new Date(booking.startAt).getTime()) /
+        MINUTE_MS;
+    const edges = [
+      ...groomers.filter((g) => g.isWorking).map((g) => hhmmToMinutes(g.workStart)),
+      ...bookings.map(startOf),
+    ];
+    const ends = [
+      ...groomers.filter((g) => g.isWorking).map((g) => hhmmToMinutes(g.workEnd)),
+      ...bookings.map(endOf),
+    ];
+    const rangeStart = edges.length
+      ? Math.floor(Math.min(...edges) / SLOT_MINUTES) * SLOT_MINUTES
+      : 0;
+    const rangeEnd = ends.length
+      ? Math.ceil(Math.max(...ends) / SLOT_MINUTES) * SLOT_MINUTES
+      : 0;
+    const rows: string[] = [];
+    for (let m = rangeStart; m < rangeEnd; m += SLOT_MINUTES)
+      rows.push(minutesToHhmm(m));
+
+    const offHours = groomers.map((groomer) =>
+      rows.map((row) => {
+        const minutes = hhmmToMinutes(row);
+        return (
+          !groomer.isWorking ||
+          minutes < hhmmToMinutes(groomer.workStart) ||
+          minutes >= hhmmToMinutes(groomer.workEnd)
+        );
+      }),
+    );
+
+    // 4) Kartochkalar.
+    const cards: ScheduleCard[] = bookings.map((booking) => {
+      const pet: T = booking.petData[0] ?? {};
+      const service: T = booking.serviceData[0] ?? {};
+      const owner: T = booking.memberData[0] ?? {};
+      const start = startOf(booking);
+      const end = endOf(booking);
+      return {
+        bookingId: String(booking._id),
+        bookingStatus: booking.bookingStatus,
+        groomerId: String(booking.groomerId),
+        column: columnOf.get(String(booking.groomerId)) ?? 0,
+        rowStart: (start - rangeStart) / SLOT_MINUTES,
+        rowSpan: Math.max(1, Math.ceil((end - start) / SLOT_MINUTES)),
+        lane: 0,
+        laneCount: 1,
+        timeLabel: `${minutesToHhmm(start)}–${minutesToHhmm(end)}`,
+        petName: pet.petName ?? "—",
+        petSpecies: pet.petSpecies ?? "",
+        petSize: booking.petSizeAtBooking,
+        serviceName: service.serviceName ?? "—",
+        memberNick: owner.memberNick ?? "—",
+        memberPhone: owner.memberPhone ?? "",
+        memberRequest: booking.memberRequest,
+        groomerNote: booking.groomerNote,
+        bookingPrice: booking.bookingPrice,
+        actions: [],
+        pet: {
+          petName: pet.petName ?? "—",
+          petSpecies: pet.petSpecies ?? "",
+          petBreed: pet.petBreed,
+          petWeightKg: pet.petWeightKg,
+          petCareNotes: pet.petCareNotes ?? "",
+          petAllergies: pet.petAllergies ?? [],
+          petVaccinations: (pet.petVaccinations ?? []).map((v: T) => ({
+            vaccineName: v.vaccineName,
+            vaccinatedAt: toKstParts(new Date(v.vaccinatedAt)).date,
+            nextDueAt: v.nextDueAt
+              ? toKstParts(new Date(v.nextDueAt)).date
+              : undefined,
+          })),
+        },
+      };
+    });
+    this.assignLanes(cards);
+
+    // 5) Statistika.
+    const countBy = (statuses: BookingStatus[]) =>
+      bookings.filter((b) => statuses.includes(b.bookingStatus)).length;
+    const stats: ScheduleStats = {
+      total: bookings.length,
+      done: countBy([BookingStatus.DONE]),
+      pending: countBy([BookingStatus.BOOKED, BookingStatus.CHECKED_IN]),
+      cancelled: countBy([BookingStatus.CANCELLED, BookingStatus.NO_SHOW]),
+      revenue: bookings
+        .filter((b) =>
+          [
+            BookingStatus.BOOKED,
+            BookingStatus.CHECKED_IN,
+            BookingStatus.DONE,
+          ].includes(b.bookingStatus),
+        )
+        .reduce((sum, b) => sum + b.bookingPrice, 0),
+    };
+
+    return {
+      date: date,
+      weekday: weekday,
+      today: todayKst(),
+      prevDate: addDays(date, -1),
+      nextDate: addDays(date, 1),
+      rows: rows,
+      groomers: groomers,
+      offHours: offHours,
+      cards: cards,
+      stats: stats,
+    };
+  }
+
   /** Yordamchi funksiyalar */
+
+  // Bir groomer ustunida vaqti kesishgan kartochkalarni (masalan CANCELLED + o'sha vaqtdagi yangi bron)
+  // yonma-yon "yo'lak"larga (lane) taqsimlaydi: har kartochka bo'sh bo'lgan birinchi yo'lakka tushadi.
+  // laneCount faqat bir-biri bilan kesishgan guruh (cluster) ichida hisoblanadi — kesishmagan kartochkalar to'liq kenglikda qoladi.
+  private assignLanes(cards: ScheduleCard[]): void {
+    const byColumn = new Map<number, ScheduleCard[]>();
+    for (const card of cards) {
+      byColumn.set(card.column, [...(byColumn.get(card.column) ?? []), card]);
+    }
+    for (const columnCards of byColumn.values()) {
+      columnCards.sort((a, b) => a.rowStart - b.rowStart);
+      let cluster: ScheduleCard[] = [];
+      let laneEnds: number[] = [];
+      let clusterEnd = -1;
+      const closeCluster = () => {
+        for (const card of cluster) card.laneCount = laneEnds.length;
+        cluster = [];
+        laneEnds = [];
+      };
+      for (const card of columnCards) {
+        if (card.rowStart >= clusterEnd) closeCluster();
+        let lane = laneEnds.findIndex((end) => end <= card.rowStart);
+        if (lane === -1) lane = laneEnds.push(0) - 1;
+        laneEnds[lane] = card.rowStart + card.rowSpan;
+        card.lane = lane;
+        cluster.push(card);
+        clusterEnd = Math.max(clusterEnd, card.rowStart + card.rowSpan);
+      }
+      closeCluster();
+    }
+  }
 
   // Kompensatsiya: muvaffaqiyatsiz bronning kiritilgan slotlari va booking'ning o'zi o'chiriladi.
   // Bu yerdagi xato asl xatoni yashirmasligi uchun faqat log qilinadi.
