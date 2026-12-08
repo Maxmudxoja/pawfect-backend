@@ -53,6 +53,7 @@ erDiagram
   GROOMER ||--o{ BOOKING : performs
   BOOKING ||--|{ BOOKING_SLOT : reserves
   GROOMER ||--o{ BOOKING_SLOT : "time held"
+  PET ||--o{ BOOKING_SLOT : "time held"
 
   MEMBER {
     ObjectId _id PK
@@ -149,8 +150,9 @@ erDiagram
   BOOKING_SLOT {
     ObjectId _id PK
     ObjectId groomerId FK "unique with slotStart"
-    date slotStart "unique with groomerId"
+    date slotStart "unique with groomerId / petId"
     ObjectId bookingId FK
+    ObjectId petId FK "unique with slotStart"
   }
 ```
 
@@ -195,6 +197,7 @@ Diagrammani 3 zonaga bo'lib o'qing:
 | GROOMER → BOOKING | 1 : ko'p | Kim bajaradi |
 | BOOKING → BOOKING_SLOT | 1 : 1+ | 90 daqiqalik bron = 3 ta slot |
 | GROOMER → BOOKING_SLOT | 1 : ko'p | Groomerning band vaqtlari |
+| PET → BOOKING_SLOT | 1 : ko'p | Pet'ning band vaqtlari |
 
 **Muhim:** BOOKING — to'rtta collection'ni birlashtiruvchi markaz: **kim** (Member) + **kimga** (Pet) + **nima** (Service) + **kim qiladi** (Groomer).
 
@@ -227,6 +230,7 @@ Qoida: *"Birga o'qiladi va soni cheklangan → embed. Mustaqil yashaydi yoki ko'
 | `bookings` | `memberId` | "Mening bronlarim" |
 | `bookings` | `{groomerId, startAt}` | Admin kunlik jadvali |
 | `bookingSlots` | **`{groomerId, slotStart}` UNIQUE** | Ikki bron ustma-ust tushmasligining kafolati |
+| `bookingSlots` | **`{petId, slotStart}` UNIQUE** | Bitta pet bir vaqtda ikki groomerda bo'lmasligining kafolati |
 | `bookingSlots` | `bookingId` | Bron bekor bo'lganda slotlarni tez o'chirish |
 
 ### BookingSlot qanday ishlaydi
@@ -394,9 +398,11 @@ Server mintaqasi (UTC, Seul va h.k.) natijaga ta'sir qilmaydi. Clientdan keladig
    30 kun ichida, groomer shu kuni va shu soatlarda ishlaydi, pet'ning BOOKED/CHECKED_IN broni bilan ustma-ust emas.
 2. Narx, davomiylik, petSizeAtBooking, endAt — server hisoblaydi.
 3. Booking yaratiladi.
-4. Uning slotlari insertMany qilinadi: 10:00–11:30 -> {groomer, 10:00}, {groomer, 10:30}, {groomer, 11:00}.
+4. Uning slotlari insertMany qilinadi: 10:00–11:30 -> {groomer, pet, 10:00}, {groomer, pet, 10:30}, {groomer, pet, 11:00}.
 5. E11000 (duplicate key) bo'lsa — kompensatsiya:
-     bookingSlots.deleteMany({ bookingId })  +  bookings.deleteOne({ _id })   -> 409 "This time slot is already taken"
+     bookingSlots.deleteMany({ bookingId })  +  bookings.deleteOne({ _id })
+   err.keyPattern bo'yicha: groomerId -> 409 "This time slot is already taken",
+                            petId     -> 409 "This pet already has a booking at this time !"
 ```
 
 Nega ishonchli (transaction'siz ham):
@@ -414,5 +420,7 @@ Nega ishonchli (transaction'siz ham):
 - **Slotsiz BOOKED bron.** Agar server Booking yaratgandan keyin, slotlarni yozishdan (yoki kompensatsiyadan) oldin
   o'chib qolsa, slotsiz `BOOKED` bron qolishi mumkin. U ikki marta bron qilishga olib kelmaydi (vaqt band qilinmagan),
   lekin ortiqcha yozuv bo'lib qoladi. Keyinchalik cron tozalaydi: slotlari yo'q va bir necha daqiqadan eski `BOOKED` bronlar.
-- **Pet ustma-ustligi poygadan himoyalanmagan.** Bitta pet'ni bir vaqtda ikki *turli* groomerga parallel bron qilish
-  nazariy jihatdan o'tib ketishi mumkin (tekshiruv oddiy `exists` so'rovi). Yopish uchun pet bo'yicha ham slot kerak bo'ladi.
+
+**Pet poygasi index bilan yopilgan.** Har slotda `petId` ham yoziladi va `{petId, slotStart}` UNIQUE index bitta pet + vaqtni
+faqat bitta bronga beradi, shuning uchun bir pet'ni bir vaqtda ikki turli groomerga parallel bron qilsa, biri E11000 oladi.
+`create` dagi oldindan `exists` tekshiruvi qoldi, lekin u faqat tez va tushunarli xato uchun — kafolat endi index'da.

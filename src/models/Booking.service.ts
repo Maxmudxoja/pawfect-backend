@@ -207,6 +207,7 @@ class BookingService {
       throw new Errors(HttpCode.BAD_REQUEST, Message.GROOMER_NOT_WORKING);
 
     // 5) Shu pet'ning BOOKED yoki CHECKED_IN broni bilan vaqt ustma-ust tushsa 409.
+    // Bu oldindan tekshiruv faqat tez va tushunarli xato uchun; asosiy kafolat — bookingSlots dagi { petId, slotStart } UNIQUE index.
     const petOverlap = await this.bookingModel
       .exists({
         petId: pet._id,
@@ -250,14 +251,19 @@ class BookingService {
         groomerId: groomer._id,
         slotStart: slotStart,
         bookingId: booking._id,
+        petId: pet._id,
       }),
     );
     try {
       await this.bookingSlotModel.insertMany(slots);
     } catch (err: any) {
       await this.rollbackBooking(booking._id);
-      if (err?.code === 11000)
+      if (err?.code === 11000) {
+        // Qaysi unique index buzildi: { petId, slotStart } -> pet band, { groomerId, slotStart } -> groomer vaqti band.
+        if (this.getDuplicateKeyFields(err).includes("petId"))
+          throw new Errors(HttpCode.CONFLICT, Message.PET_ALREADY_BOOKED);
         throw new Errors(HttpCode.CONFLICT, Message.SLOT_ALREADY_TAKEN);
+      }
       console.error("Error, model createBooking slots: ", err);
       throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.SOMETHING_WENT_WRONG);
     }
@@ -372,6 +378,25 @@ class BookingService {
     } catch (err) {
       console.error("Error, rollbackBooking: ", err);
     }
+  }
+
+  // E11000 xatosida qaysi index kalitlari buzilganini qaytaradi (masalan ["petId", "slotStart"]).
+  // insertMany xatosida keyPattern ba'zan ichki writeErrors da bo'ladi, shuning uchun bir necha joy tekshiriladi;
+  // topilmasa xabar matnidagi index nomidan aniqlanadi.
+  private getDuplicateKeyFields(err: any): string[] {
+    const keyPattern =
+      err?.keyPattern ??
+      err?.writeErrors?.[0]?.err?.keyPattern ??
+      err?.writeErrors?.[0]?.keyPattern;
+    if (keyPattern) return Object.keys(keyPattern);
+
+    const message = String(
+      err?.writeErrors?.[0]?.err?.errmsg ?? err?.errmsg ?? err?.message ?? "",
+    );
+    if (message.includes("petId_1_slotStart_1")) return ["petId", "slotStart"];
+    if (message.includes("groomerId_1_slotStart_1"))
+      return ["groomerId", "slotStart"];
+    return [];
   }
 
   // startAt: aniq mintaqa (Z yoki +09:00 kabi) ko'rsatilgan ISO string bo'lishi shart —
