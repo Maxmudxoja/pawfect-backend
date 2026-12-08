@@ -11,6 +11,7 @@ export enum HttpCode {
   NOT_FOUND = 404,
   INTERNAL_SERVER_ERROR = 500,
   NOT_MODIFIED = 304,
+  CONFLICT = 409,
 }
 
 // Clientga qaytariladigan tayyor xato xabarlari.
@@ -44,6 +45,12 @@ export enum Message {
   // Booking (bron) ga oid xabarlar.
   GROOMER_NOT_FOUND = "Groomer not found !",
   BOOKING_DATE_OUT_OF_RANGE = "Booking date is out of the allowed range !",
+  SLOT_ALREADY_TAKEN = "This time slot is already taken",
+  PET_ALREADY_BOOKED = "This pet already has a booking at this time !",
+  INVALID_BOOKING_TIME = "Booking time must be on a 30-minute boundary !",
+  BOOKING_TOO_SOON = "Booking time is too soon !",
+  GROOMER_NOT_WORKING = "Groomer is not working at this time !",
+  INVALID_MEMBER_REQUEST = "Member request must be a short text !",
 
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",

@@ -11,12 +11,19 @@ import ServiceModel from "../schema/Service_model";
 import GroomerModel from "../schema/Groomer_model";
 import PetService from "./Pet.service";
 import { Member } from "../libs/types/member";
-import { AvailabilityInquiry, AvailableSlot } from "../libs/types/booking";
+import {
+  AvailabilityInquiry,
+  AvailableSlot,
+  Booking,
+  BookingInput,
+} from "../libs/types/booking";
 import { Groomer, Service } from "../libs/types/service";
 import { T } from "../libs/types/common";
 import {
   BOOKING_LEAD_MINUTES,
   BOOKING_MAX_DAYS,
+  BookingStatus,
+  MEMBER_REQUEST_MAX_LENGTH,
   SLOT_MINUTES,
 } from "../libs/enums/booking_enum";
 import { GroomerStatus, ServiceStatus } from "../libs/enums/service_enum";
@@ -30,6 +37,7 @@ import {
   hhmmToMinutes,
   isValidDateString,
   kstDate,
+  toKstParts,
   todayKst,
   weekdayOf,
 } from "../libs/utils/kst";
@@ -149,7 +157,145 @@ class BookingService {
     );
   }
 
+  // Bron yaratish. Server tekshiradi va hisoblaydi; clientdan faqat petId, serviceId, groomerId, startAt, memberRequest olinadi.
+  // Slot band qilish: avval Booking yaratiladi, keyin uning 30 daqiqalik slotlari bookingSlots ga insertMany qilinadi.
+  // { groomerId, slotStart } UNIQUE index bir vaqtni faqat bitta bronga beradi. E11000 chiqsa "kompensatsiya":
+  // shu bookingId ning kiritilgan slotlari va booking'ning o'zi o'chiriladi -> 409 SLOT_ALREADY_TAKEN.
+  public async createBooking(
+    member: Member,
+    input: BookingInput,
+  ): Promise<Booking> {
+    const memberId = shapeIntoMongooseObjectId(member._id);
+    const memberRequest = this.parseMemberRequest(input.memberRequest);
+
+    // 1) Pet (egasi + ACTIVE), ACTIVE xizmat, ACTIVE groomer. Aks holda 404.
+    const pet = await this.petService.getPet(member, input.petId);
+    const service = await this.findActiveService(input.serviceId);
+    const groomerId = this.shapeId(input.groomerId, Message.GROOMER_NOT_FOUND);
+    const groomer = await this.groomerModel
+      .findOne({ _id: groomerId, groomerStatus: GroomerStatus.ACTIVE })
+      .lean<Groomer>()
+      .exec();
+    if (!groomer)
+      throw new Errors(HttpCode.NOT_FOUND, Message.GROOMER_NOT_FOUND);
+
+    // 2) Vaqt: to'g'ri sana, 30 daqiqaga karrali, hozirdan kamida BOOKING_LEAD_MINUTES keyin, bron oynasi ichida.
+    // KST siljishi (9 soat) 30 daqiqaga karrali, shuning uchun epoch bo'yicha tekshiruv KST bo'yicha tekshiruv bilan bir xil.
+    const startAt = this.parseStartAt(input.startAt);
+    if (startAt.getTime() % (SLOT_MINUTES * MINUTE_MS) !== 0)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_BOOKING_TIME);
+    if (startAt.getTime() < Date.now() + BOOKING_LEAD_MINUTES * MINUTE_MS)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BOOKING_TOO_SOON);
+    const kst = toKstParts(startAt);
+    this.checkBookingWindow(kst.date);
+
+    // 3) Narx, davomiylik, o'lcham snapshot'i va endAt — SERVER hisoblaydi.
+    const petSizeAtBooking = pet.petSize;
+    const { price: bookingPrice, durationMin: bookingDurationMin } =
+      service.servicePricing[petSizeAtBooking];
+    const endAt = new Date(startAt.getTime() + bookingDurationMin * MINUTE_MS);
+
+    // 4) Groomer shu kuni va shu soatlarda ishlaydimi (bron to'liq ish vaqti ichida bo'lishi kerak).
+    const isWorking =
+      groomer.workDays.includes(weekdayOf(kst.date)) &&
+      kst.minutes >= hhmmToMinutes(groomer.workStart) &&
+      kst.minutes + bookingDurationMin <= hhmmToMinutes(groomer.workEnd);
+    if (!isWorking)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.GROOMER_NOT_WORKING);
+
+    // 5) Shu pet'ning BOOKED yoki CHECKED_IN broni bilan vaqt ustma-ust tushsa 409.
+    const petOverlap = await this.bookingModel
+      .exists({
+        petId: pet._id,
+        bookingStatus: {
+          $in: [BookingStatus.BOOKED, BookingStatus.CHECKED_IN],
+        },
+        startAt: { $lt: endAt },
+        endAt: { $gt: startAt },
+      })
+      .exec();
+    if (petOverlap)
+      throw new Errors(HttpCode.CONFLICT, Message.PET_ALREADY_BOOKED);
+
+    // 6) Unique index tayyorligiga ishonch hosil qilish (bir martalik promise, keyingi chaqiruvlar tekin).
+    await this.bookingSlotModel.init();
+
+    // 7) Booking yaratiladi.
+    let booking;
+    try {
+      booking = await this.bookingModel.create({
+        memberId: memberId,
+        petId: pet._id,
+        serviceId: service._id,
+        groomerId: groomer._id,
+        startAt: startAt,
+        endAt: endAt,
+        petSizeAtBooking: petSizeAtBooking,
+        bookingPrice: bookingPrice,
+        bookingDurationMin: bookingDurationMin,
+        memberRequest: memberRequest,
+      });
+    } catch (err) {
+      console.error("Error, model createBooking: ", err);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
+    }
+
+    // 8) Slotlar band qilinadi. Xato bo'lsa kompensatsiya: faqat SHU bookingId ning slotlari va booking o'chiriladi
+    // (boshqa bronning slotlarida boshqa bookingId bor, ularga tegilmaydi).
+    const slots = this.getSlotStarts(startAt, bookingDurationMin).map(
+      (slotStart) => ({
+        groomerId: groomer._id,
+        slotStart: slotStart,
+        bookingId: booking._id,
+      }),
+    );
+    try {
+      await this.bookingSlotModel.insertMany(slots);
+    } catch (err: any) {
+      await this.rollbackBooking(booking._id);
+      if (err?.code === 11000)
+        throw new Errors(HttpCode.CONFLICT, Message.SLOT_ALREADY_TAKEN);
+      console.error("Error, model createBooking slots: ", err);
+      throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.SOMETHING_WENT_WRONG);
+    }
+
+    return booking.toJSON() as unknown as Booking;
+  }
+
   /** Yordamchi funksiyalar */
+
+  // Kompensatsiya: muvaffaqiyatsiz bronning kiritilgan slotlari va booking'ning o'zi o'chiriladi.
+  // Bu yerdagi xato asl xatoni yashirmasligi uchun faqat log qilinadi.
+  private async rollbackBooking(bookingId: any): Promise<void> {
+    try {
+      await this.bookingSlotModel.deleteMany({ bookingId: bookingId }).exec();
+      await this.bookingModel.deleteOne({ _id: bookingId }).exec();
+    } catch (err) {
+      console.error("Error, rollbackBooking: ", err);
+    }
+  }
+
+  // startAt: aniq mintaqa (Z yoki +09:00 kabi) ko'rsatilgan ISO string bo'lishi shart —
+  // mintaqasiz "2026-12-12T10:00:00" server mintaqasida talqin qilinib, noto'g'ri vaqt bo'lib qolardi. Aks holda 400.
+  private parseStartAt(value: any): Date {
+    if (
+      typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(value)
+    )
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_DATE);
+    const date = new Date(value);
+    if (isNaN(date.getTime()))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_DATE);
+    return date;
+  }
+
+  // memberRequest ixtiyoriy: berilsa string va MEMBER_REQUEST_MAX_LENGTH belgidan oshmasligi kerak, aks holda 400.
+  private parseMemberRequest(value: any): string | undefined {
+    if (value === undefined || value === null || value === "") return undefined;
+    if (typeof value !== "string" || value.length > MEMBER_REQUEST_MAX_LENGTH)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_MEMBER_REQUEST);
+    return value.trim();
+  }
 
   // Bron oynasi: KST sana bugundan oldin yoki bugun + BOOKING_MAX_DAYS dan keyin bo'lsa 400.
   private checkBookingWindow(date: string): void {

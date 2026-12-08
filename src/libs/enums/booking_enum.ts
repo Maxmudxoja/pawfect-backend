@@ -32,3 +32,6 @@ export const BOOKING_LEAD_MINUTES = 60;
 
 // Bron oynasi: bugundan (Koreya vaqti) boshlab shuncha kun ichida bron qilish mumkin.
 export const BOOKING_MAX_DAYS = 30;
+
+// Egasining iltimosi (memberRequest) maksimal uzunligi, belgilarda.
+export const MEMBER_REQUEST_MAX_LENGTH = 500;

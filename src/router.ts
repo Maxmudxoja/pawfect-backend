@@ -170,4 +170,13 @@ router.get(
   bookingController.getAvailability,
 );
 
+// POST /booking/create kelsa verifyAuth userni tekshiradi, keyin createBooking body'dagi petId, serviceId, groomerId, startAt,
+// memberRequest bilan bron yaratadi. Narx, davomiylik, endAt server tomonidan hisoblanadi (body'dagisi e'tiborsiz).
+// Vaqt 30 daqiqalik slotlarga bo'linib bookingSlots ga yoziladi; UNIQUE index tufayli band vaqt -> 409.
+router.post(
+  "/booking/create",
+  memberController.verifyAuth,
+  bookingController.createBooking,
+);
+
 export default router;
