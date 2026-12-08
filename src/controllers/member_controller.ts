@@ -37,7 +37,8 @@ memberController.getRestaurant = async (req: Request, res: Response) => {
 
 // POST /member/signup -> body WHITELIST (pickSignupInput): faqat memberNick, memberPhone, memberPassword, memberAddress, memberDesc.
 // memberType doim USER; memberStatus, memberPoints, memberImage body'dan olinmaydi. Nick/telefon/parol satr bo'lmasa yoki bo'sh
-// bo'lsa 400, band bo'lsa 400 USED_NICK_PHONE. JWT yaratib "accessToken" cookie'ga yozadi (24 soat), 201 qaytaradi.
+// bo'lsa 400, band bo'lsa 400 USED_NICK_PHONE. JWT yaratib "accessToken" cookie'ga yozadi (24 soat), 201 { member } qaytaradi
+// (token body'da qaytarilmaydi, faqat httpOnly cookie'da).
 memberController.signup = async (req: Request, res: Response) => {
   try {
     console.log(" Sign Up");
@@ -48,7 +49,7 @@ memberController.signup = async (req: Request, res: Response) => {
 
     setAccessTokenCookie(res, token);
 
-    res.status(HttpCode.CREATED).json({ member: result, accessToken: token });
+    res.status(HttpCode.CREATED).json({ member: result });
   } catch (err) {
     console.log("Error Sign up ", err);
     if (err instanceof Errors) res.status(err.code).json(err);
@@ -56,7 +57,8 @@ memberController.signup = async (req: Request, res: Response) => {
   }
 };
 
-// POST /member/login -> nick/parol satr bo'lmasa yoki bo'sh bo'lsa 400 (parseLoginInput). Keyin nick/parolni tekshiradi, token yaratib cookie'ga yozadi, { member, accessToken } qaytaradi.
+// POST /member/login -> nick/parol satr bo'lmasa yoki bo'sh bo'lsa 400 (parseLoginInput). Keyin nick/parolni tekshiradi, token yaratib cookie'ga yozadi, { member } qaytaradi.
+// Token javob body'sida YO'Q — faqat httpOnly cookie'da (JS uni o'qiy olmaydi).
 memberController.login = async (req: Request, res: Response) => {
   try {
     console.log("Login");
@@ -66,7 +68,7 @@ memberController.login = async (req: Request, res: Response) => {
 
     setAccessTokenCookie(res, token);
 
-    res.status(HttpCode.OK).json({ member: result, accessToken: token });
+    res.status(HttpCode.OK).json({ member: result });
   } catch (err) {
     console.log("Error  Login ", err);
     if (err instanceof Errors) res.status(err.code).json(err);
