@@ -13,6 +13,7 @@ import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config";
+import { removeReplacedUpload } from "../libs/utils/removeUploadedFiles";
 
 // Controller'lar `new MemberService()` qilib shu class metodlarini chaqiradi.
 class MemberService {
@@ -118,20 +119,22 @@ class MemberService {
 
   // Login bo'lgan member O'Z profilini yangilaydi (input controller'da whitelist qilingan). Qidiruv: o'z _id si va ACTIVE status —
   // bloklangan/o'chirilgan member (eski token bilan) hech narsa o'zgartira olmaydi -> 404. Nick/telefon boshqa member'da band bo'lsa
-  // (unique index, E11000) -> 400 USED_NICK_PHONE. { new: true } - yangilangan versiyani qaytaradi.
+  // (unique index, E11000) -> 400 USED_NICK_PHONE. Rasm almashtirilgan bo'lsa eski fayl o'chiriladi. Yangilangan versiyani qaytaradi.
   public async updateMember(
     member: Member,
     input: MemberUpdateInput,
   ): Promise<Member> {
     const memberId = shapeIntoMongooseObjectId(member._id);
-    let result;
+    let before;
     try {
-      result = await this.memberModel
+      // new: false -> yangilashdan OLDINGI hujjat qaytadi (eski rasm yo'lini aniq bilish uchun, alohida o'qishsiz).
+      before = await this.memberModel
         .findOneAndUpdate(
           { _id: memberId, memberStatus: MemberStatus.ACTIVE },
           { $set: input },
-          { new: true, runValidators: true },
+          { new: false, runValidators: true },
         )
+        .lean<Member>()
         .exec();
     } catch (err: any) {
       if (err?.code === 11000)
@@ -140,9 +143,14 @@ class MemberService {
         throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
       throw err;
     }
+    if (!before) throw new Errors(HttpCode.NOT_FOUND, Message.MEMBER_NOT_FOUND);
 
+    // Yangilash muvaffaqiyatli bo'ldi -> yangi rasm kelgan bo'lsa eskisi o'chiriladi (faqat uploads/ ichidagi fayl).
+    removeReplacedUpload(before.memberImage, input.memberImage);
+
+    const result = await this.memberModel.findById(memberId).lean<Member>().exec();
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.MEMBER_NOT_FOUND);
-    return result.toObject() as Member;
+    return result;
   }
 
   // Kamida 1 ballga ega ACTIVE userlarni ball bo'yicha kamayish tartibida saralab, eng yaxshi 4 tasini qaytaradi.

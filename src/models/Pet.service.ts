@@ -14,6 +14,7 @@ import {
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { PetStatus } from "../libs/enums/pet_enum";
 import { shapeIntoMongooseObjectId } from "../libs/config";
+import { removeReplacedUpload } from "../libs/utils/removeUploadedFiles";
 
 // Controller'lar `new PetService()` qilib shu class metodlarini chaqiradi.
 class PetService {
@@ -67,18 +68,20 @@ class PetService {
 
   // Egasi o'z pet'ini yangilaydi. input controller'da whitelist qilingan (petCareNotes, petVaccinations, ownerId, petStatus YO'Q).
   // runValidators: true -> yangilashda ham enum/min tekshiriladi. Noto'g'ri qiymat bo'lsa 400, pet topilmasa 404.
+  // Rasm almashtirilgan bo'lsa, yangilash muvaffaqiyatli bo'lgandan keyin eski fayl o'chiriladi.
   public async updatePet(member: Member, input: PetUpdateInput): Promise<Pet> {
     const ownerId = shapeIntoMongooseObjectId(member._id);
     const id = this.shapePetId(input._id);
     const { _id, ...updateData } = input;
 
-    let result;
+    let before;
     try {
-      result = await this.petModel
+      // new: false -> yangilashdan OLDINGI hujjat qaytadi (eski rasm yo'lini aniq bilish uchun).
+      before = await this.petModel
         .findOneAndUpdate(
           { _id: id, ownerId: ownerId, petStatus: PetStatus.ACTIVE },
           { $set: updateData },
-          { new: true, runValidators: true },
+          { new: false, runValidators: true },
         )
         .lean<Pet>()
         .exec();
@@ -86,7 +89,12 @@ class PetService {
       console.error("Error, model updatePet: ", err);
       throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
     }
+    if (!before) throw new Errors(HttpCode.NOT_FOUND, Message.PET_NOT_FOUND);
 
+    // Yangilash muvaffaqiyatli bo'ldi -> yangi rasm kelgan bo'lsa eskisi o'chiriladi (faqat uploads/ ichidagi fayl).
+    removeReplacedUpload(before.petImage, updateData.petImage);
+
+    const result = await this.petModel.findById(id).lean<Pet>().exec();
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.PET_NOT_FOUND);
     return result;
   }
