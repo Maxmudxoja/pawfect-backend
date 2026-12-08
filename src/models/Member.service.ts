@@ -37,7 +37,8 @@ class MemberService {
   }
 
   // SPA signup: parolni bcrypt bilan hash qiladi, yangi member yaratadi,
-  // javobdan parolni olib tashlab qaytaradi. Nick/phone band bo'lsa (unique xato) 400 USED_NICK_PHONE.
+  // javobdan parolni olib tashlab qaytaradi. Input controller'da whitelist qilingan (memberType = USER).
+  // Nick/phone band bo'lsa (unique xato, E11000) 400 USED_NICK_PHONE, validatsiya xatosi 400 BAD_REQUEST.
   public async signup(input: MemberInput): Promise<Member> {
     const salt = await bcrypt.genSalt();
     input.memberPassword = await bcrypt.hash(input.memberPassword, salt);
@@ -46,9 +47,13 @@ class MemberService {
       const result = await this.memberModel.create(input);
       result.memberPassword = "";
       return result.toJSON();
-    } catch (err) {
-      console.error("Error , model Sign up: ", err);
-      throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
+    } catch (err: any) {
+      console.error("Error , model Sign up: ", err?.message);
+      if (err?.code === 11000)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
+      if (err instanceof mongoose.Error.ValidationError)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
     }
 
     // const tempResult = new this.memberModel(input);

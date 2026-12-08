@@ -11,6 +11,7 @@ import {
   MemberUpdateInput,
 } from "../libs/types/member";
 import Errors, { HttpCode, Message } from "../libs/Errors";
+import { MemberType } from "../libs/enums/member_enum";
 import AuthService from "../models/Auth.Service";
 import { AUTH_TIMER, authCookieOptions } from "../libs/config";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
@@ -33,13 +34,14 @@ memberController.getRestaurant = async (req: Request, res: Response) => {
   }
 };
 
-// POST /member/signup -> req.body bilan user yaratadi, JWT yaratadi, uni "accessToken" cookie'ga yozadi (24 soat),
-// 201 bilan { member, accessToken } qaytaradi.
+// POST /member/signup -> body WHITELIST (pickSignupInput): faqat memberNick, memberPhone, memberPassword, memberAddress, memberDesc.
+// memberType doim USER; memberStatus, memberPoints, memberImage body'dan olinmaydi. Nick/telefon/parol satr bo'lmasa yoki bo'sh
+// bo'lsa 400, band bo'lsa 400 USED_NICK_PHONE. JWT yaratib "accessToken" cookie'ga yozadi (24 soat), 201 qaytaradi.
 memberController.signup = async (req: Request, res: Response) => {
   try {
     console.log(" Sign Up");
 
-    const input: MemberInput = req.body,
+    const input = pickSignupInput(req.body ?? {}),
       result: Member = await memberService.signup(input);
     const token = await authService.createToken(result);
 
@@ -181,6 +183,30 @@ memberController.retrieveAuth = async (
     next();
   }
 };
+
+// Signup body'sidan FAQAT ruxsat etilgan maydonlarni oladi, memberType ni USER qilib qo'yadi.
+// memberNick / memberPhone / memberPassword majburiy satr (bo'sh emas), aks holda 400. Parol trim qilinmaydi.
+function pickSignupInput(body: any): MemberInput {
+  const { memberNick, memberPhone, memberPassword } = body;
+  for (const value of [memberNick, memberPhone, memberPassword]) {
+    if (typeof value !== "string" || !value.trim())
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+  }
+
+  const input: MemberInput = {
+    memberType: MemberType.USER,
+    memberNick: memberNick.trim(),
+    memberPhone: memberPhone.trim(),
+    memberPassword: memberPassword,
+  };
+  for (const field of ["memberAddress", "memberDesc"] as const) {
+    if (body[field] === undefined) continue;
+    if (typeof body[field] !== "string")
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+    input[field] = body[field].trim();
+  }
+  return input;
+}
 
 // accessToken cookie'ni yozadi: signup, login va profil yangilashda bir xil sozlama (httpOnly, sameSite, secure, 24 soat).
 function setAccessTokenCookie(res: Response, token: unknown) {
