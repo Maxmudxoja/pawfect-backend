@@ -1,0 +1,152 @@
+// SINOV MA'LUMOTLARINI TOZALASH SKRIPTI.
+// Ishga tushirish:
+//   npm run reset:test            -> DRY RUN: nima o'chirilishini sanab ko'rsatadi, hech narsani o'chirmaydi
+//   npm run reset:test -- --yes   -> haqiqatan o'chiradi
+//
+// FAQAT sinovlarda yaratilgan USER member'lar o'chiriladi: nick'i sinov prefiksi + raqamlar (unix vaqt) bo'lganlar,
+// masalan "bkA1796734141". Ular bilan birga ularning pets, bookings, bookingSlots, views, orders/orderItems yozuvlari ham o'chadi.
+// services, groomers, SHOP member, products va boshqa (haqiqiy) userlarga TEGILMAYDI.
+// Oxirida uploads/ ichidagi hech bir hujjatga bog'lanmagan rasmlar ko'rsatiladi (o'chirilmaydi).
+//
+// Mongoose modellari emas, xom collection'lar ishlatiladi: model import qilinsa autoIndex fonda index qura boshlaydi,
+// tozalash paytida bunga ehtiyoj yo'q.
+
+// dotenv .env dagi MONGO_URL ni process.env ga yuklaydi (eng birinchi chaqiriladi).
+import dotenv from "dotenv";
+dotenv.config();
+
+import fs from "fs";
+import path from "path";
+import mongoose from "mongoose";
+
+// Sinov user'larining nick prefikslari (bazadan tekshirib olingan). Prefiksdan keyin faqat raqamlar bo'lishi shart,
+// shunda "svcMaster" kabi haqiqiy nick tasodifan tushib qolmaydi.
+const TEST_NICK_PREFIXES = ["petA", "petB", "svc", "bkA", "bkB"];
+const TEST_NICK_REGEX = new RegExp(`^(${TEST_NICK_PREFIXES.join("|")})\\d+$`);
+
+const UPLOADS_DIR = path.resolve(process.cwd(), "uploads");
+
+// uploads/ ichidagi barcha fayllar, "uploads/pets/x.jpg" ko'rinishida (bazadagi yo'llar bilan bir xil format).
+function listUploadFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const result: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) result.push(...listUploadFiles(fullPath));
+    else
+      result.push(
+        path.relative(process.cwd(), fullPath).split(path.sep).join("/"),
+      );
+  }
+  return result;
+}
+
+// Bazadagi rasm yo'lini solishtirish uchun bir xil ko'rinishga keltiradi ("\\" -> "/", boshidagi "./" va "/" olib tashlanadi).
+const normalizeImagePath = (value: any): string =>
+  String(value).replace(/\\/g, "/").replace(/^\.?\//, "");
+
+async function main() {
+  const isConfirmed = process.argv.includes("--yes");
+
+  await mongoose.connect(process.env.MONGO_URL as string, {});
+  const db = mongoose.connection.db;
+  console.log(`MongoDB: "${db.databaseName}"`);
+  console.log(isConfirmed ? "MODE: DELETE (--yes)\n" : "MODE: DRY RUN (o'chirish uchun: npm run reset:test -- --yes)\n");
+
+  try {
+    // 1) Sinov member'lari: faqat USER va nick sinov prefiksi + raqamlar.
+    const members = await db
+      .collection("members")
+      .find(
+        { memberType: "USER", memberNick: { $regex: TEST_NICK_REGEX } },
+        { projection: { memberNick: 1, memberImage: 1 } },
+      )
+      .toArray();
+    const memberIds = members.map((member) => member._id);
+
+    // 2) Ularga bog'liq yozuvlar.
+    const pets = await db
+      .collection("pets")
+      .find({ ownerId: { $in: memberIds } }, { projection: { _id: 1 } })
+      .toArray();
+    const petIds = pets.map((pet) => pet._id);
+
+    const bookings = await db
+      .collection("bookings")
+      .find(
+        { $or: [{ memberId: { $in: memberIds } }, { petId: { $in: petIds } }] },
+        { projection: { _id: 1 } },
+      )
+      .toArray();
+    const bookingIds = bookings.map((booking) => booking._id);
+
+    const orders = await db
+      .collection("orders")
+      .find({ memberId: { $in: memberIds } }, { projection: { _id: 1 } })
+      .toArray();
+    const orderIds = orders.map((order) => order._id);
+
+    // O'chiriladigan to'plam: [collection, filter]. Tartib: avval bog'liq yozuvlar, oxirida member'lar.
+    const plan: [string, object][] = [
+      ["orderItems", { orderId: { $in: orderIds } }],
+      ["orders", { _id: { $in: orderIds } }],
+      ["views", { memberId: { $in: memberIds } }],
+      [
+        "bookingSlots",
+        { $or: [{ bookingId: { $in: bookingIds } }, { petId: { $in: petIds } }] },
+      ],
+      ["bookings", { _id: { $in: bookingIds } }],
+      ["pets", { _id: { $in: petIds } }],
+      ["members", { _id: { $in: memberIds } }],
+    ];
+
+    console.log(`Sinov member'lari (${members.length}): ${members.map((m) => m.memberNick).join(", ") || "-"}`);
+    for (const [collection, filter] of plan) {
+      const count = await db.collection(collection).countDocuments(filter);
+      console.log(`  ${collection.padEnd(13)} ${count}`);
+    }
+
+    // 3) --yes bo'lsa o'chiriladi.
+    if (isConfirmed && members.length > 0) {
+      console.log("\nO'chirildi:");
+      for (const [collection, filter] of plan) {
+        const result = await db.collection(collection).deleteMany(filter);
+        console.log(`  ${collection.padEnd(13)} ${result.deletedCount}`);
+      }
+    }
+
+    // 4) Hech bir hujjatga bog'lanmagan rasmlar. Dry run'da sinov member'lari va pet'lari allaqachon o'chirilgandek hisoblanadi
+    // (ya'ni "tozalashdan keyin bog'lanmagan bo'ladigan" rasmlar ko'rsatiladi).
+    const referenced = new Set<string>();
+    const addImages = async (collection: string, field: string, excludeIds: any[]) => {
+      const docs = await db
+        .collection(collection)
+        .find({ _id: { $nin: excludeIds } }, { projection: { [field]: 1 } })
+        .toArray();
+      for (const doc of docs) {
+        const value = doc[field];
+        for (const image of Array.isArray(value) ? value : [value]) {
+          if (image) referenced.add(normalizeImagePath(image));
+        }
+      }
+    };
+    await addImages("members", "memberImage", memberIds);
+    await addImages("pets", "petImage", petIds);
+    await addImages("products", "productImages", []);
+    await addImages("services", "serviceImage", []);
+    await addImages("groomers", "groomerImage", []);
+
+    const unreferenced = listUploadFiles(UPLOADS_DIR).filter(
+      (file) => !referenced.has(file),
+    );
+    console.log(`\nuploads/ ichida bog'lanmagan rasmlar (${unreferenced.length}) — o'chirilmaydi:`);
+    for (const file of unreferenced) console.log(`  ${file}`);
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+main().catch((err) => {
+  console.error("ERROR on reset:test:", err);
+  process.exit(1);
+});
