@@ -98,18 +98,33 @@ class MemberService {
     return result;
   }
 
-  // Login bo'lgan memberning o'z ma'lumotlarini yangilaydi. { new: true } - yangilangan versiyani qaytaradi.
+  // Login bo'lgan member O'Z profilini yangilaydi (input controller'da whitelist qilingan). Qidiruv: o'z _id si va ACTIVE status —
+  // bloklangan/o'chirilgan member (eski token bilan) hech narsa o'zgartira olmaydi -> 404. Nick/telefon boshqa member'da band bo'lsa
+  // (unique index, E11000) -> 400 USED_NICK_PHONE. { new: true } - yangilangan versiyani qaytaradi.
   public async updateMember(
     member: Member,
     input: MemberUpdateInput,
   ): Promise<Member> {
     const memberId = shapeIntoMongooseObjectId(member._id);
-    const result = await this.memberModel
-      .findOneAndUpdate({ _id: memberId }, input, { new: true })
-      .exec();
+    let result;
+    try {
+      result = await this.memberModel
+        .findOneAndUpdate(
+          { _id: memberId, memberStatus: MemberStatus.ACTIVE },
+          { $set: input },
+          { new: true, runValidators: true },
+        )
+        .exec();
+    } catch (err: any) {
+      if (err?.code === 11000)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
+      if (err instanceof mongoose.Error.ValidationError)
+        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+      throw err;
+    }
 
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-    return result;
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.MEMBER_NOT_FOUND);
+    return result.toObject() as Member;
   }
 
   // Kamida 1 ballga ega ACTIVE userlarni ball bo'yicha kamayish tartibida saralab, eng yaxshi 4 tasini qaytaradi.

@@ -106,12 +106,14 @@ memberController.getMemberDetail = async (
   }
 };
 
-// POST /member/update -> req.body + (multer'dan kelgan bo'lsa) req.file rasm yo'li bilan profilni yangilaydi.
+// POST /member/update -> body WHITELIST qilinadi (pickProfileInput): faqat memberNick, memberPhone, memberAddress, memberDesc.
+// Rasm faqat multer'dan (req.file). memberPassword, memberType, memberStatus, memberPoints, _id kelsa ham e'tiborsiz qoladi.
+// Nick/telefon band bo'lsa 400 USED_NICK_PHONE.
 memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("updateMember");
-    const input: MemberUpdateInput = req.body;
-    if (req.file) input.memberImage = req.file.path.replace(/\\/, "/");
+    const input = pickProfileInput(req.body ?? {});
+    if (req.file) input.memberImage = req.file.path.replace(/\\/g, "/");
 
     const result = await memberService.updateMember(req.member, input);
     res.status(HttpCode.OK).json(result);
@@ -180,5 +182,28 @@ memberController.retrieveAuth = async (
     next();
   }
 };
+
+// Profil body'sidan FAQAT ruxsat etilgan matn maydonlarini oladi. Kelgan maydon satr bo'lmasa 400;
+// memberNick / memberPhone bo'sh bo'lsa 400 (ular majburiy). Hammasi boshidagi va oxiridagi bo'shliqdan tozalanadi.
+function pickProfileInput(body: any): MemberUpdateInput {
+  const input: MemberUpdateInput = {};
+  const fields = [
+    "memberNick",
+    "memberPhone",
+    "memberAddress",
+    "memberDesc",
+  ] as const;
+
+  for (const field of fields) {
+    if (body[field] === undefined) continue;
+    if (typeof body[field] !== "string")
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+    const value = body[field].trim();
+    if ((field === "memberNick" || field === "memberPhone") && !value)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+    input[field] = value;
+  }
+  return input;
+}
 
 export default memberController;
