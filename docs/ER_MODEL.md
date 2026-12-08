@@ -14,6 +14,7 @@ Backend: Node/Express + TypeScript + Mongoose. Frontend: React + Redux Toolkit (
 8. [Frontend Redux state xaritasi](#8-frontend-redux-state-xaritasi)
 9. [Ikki router: kim qaysi collection'ga yozadi](#9-ikki-router-kim-qaysi-collectionga-yozadi)
 10. [Bron qilish oqimi](#10-bron-qilish-oqimi)
+11. [Buyurtma oqimi](#11-buyurtma-oqimi)
 
 ---
 
@@ -425,3 +426,51 @@ Nega ishonchli (transaction'siz ham):
 **Pet poygasi index bilan yopilgan.** Har slotda `petId` ham yoziladi va `{petId, slotStart}` UNIQUE index bitta pet + vaqtni
 faqat bitta bronga beradi, shuning uchun bir pet'ni bir vaqtda ikki turli groomerga parallel bron qilsa, biri E11000 oladi.
 `create` dagi oldindan `exists` tekshiruvi qoldi, lekin u faqat tez va tushunarli xato uchun — kafolat endi index'da.
+
+---
+
+## 11. Buyurtma oqimi
+
+Kod: `src/models/Order.service.ts`. Konstantalar (`order_enum.ts`): `FREE_DELIVERY_MIN = 50000`, `DELIVERY_FEE = 3000`,
+`ORDER_ITEM_MAX_QUANTITY = 99`, `ORDER_MAX_LINES = 20`, `ORDER_TRANSITIONS`.
+
+### Yaratish (`POST /order/create`) — status `PAUSE`
+
+1. Client faqat `[{ productId, itemQuantity }]` yuboradi (1..20 qator). `itemPrice`, `orderTotal` va boshqalar kelsa ham tashlanadi.
+2. `itemQuantity` — butun son 1..99; bir xil `productId` lar birlashtiriladi (yig'indi ham ≤ 99). Aks holda 400.
+3. Mahsulotlar bitta so'rov bilan olinadi, faqat `productStatus: PROCESS`. Topilmasa 404.
+4. Stock faqat **yumshoq** tekshiriladi (yetmasa 409), kamaytirilmaydi.
+5. Server hisoblaydi: `itemPrice = productPrice`, summa, `orderDelivery = summa ≥ 50000 ? 0 : 3000`, `orderTotal`.
+6. Order, keyin itemlar `insertMany`. Itemlar yozilmasa — kompensatsiya: itemlar va Order o'chiriladi.
+
+**Narx buyurtma YARATILGAN paytda qotadi.** `OrderItem.itemPrice` va `orderTotal` — o'sha paytdagi snapshot.
+Keyin admin mahsulot narxini o'zgartirsa ham, PAUSE dagi (hali to'lanmagan) buyurtmaning narxi **o'zgarmaydi**,
+to'lov (PAUSE → PROCESS) ham eski narx bo'yicha bo'ladi.
+
+### Status o'tishlari (`POST /order/update`)
+
+```
+PAUSE ──(to'lov)──> PROCESS ──(qabul qildim)──> FINISH
+  └──(bekor qilish)──> DELETE
+```
+
+Boshqa har qanday o'tish (PROCESS → PAUSE, PROCESS → PROCESS, DELETE → PAUSE ...) → 400.
+Status shartli update bilan o'zgaradi: `findOneAndUpdate({ _id, memberId, orderStatus: eski }, ...)` —
+ikki so'rov bir vaqtda kelsa faqat bittasi o'tadi. Ball (+1) faqat muvaffaqiyatli PAUSE → PROCESS da, demak bir marta.
+
+### To'lov: stockni atomik kamaytirish
+
+```
+har item:  Product.findOneAndUpdate({ _id, productStatus: PROCESS, productLeftCount: { $gte: qty } },
+                                    { $inc: { productLeftCount: -qty } })
+  null -> shu so'rovda kamaytirilgan itemlar $inc: +qty bilan qaytariladi, 409 OUT_OF_STOCK, status o'zgarmaydi
+keyin status shartli update; yutqazsa (boshqa so'rov oldinroq o'tkazgan) -> kamaytirilgan stock qaytariladi, 400
+```
+
+- **Hakam — bitta hujjat ustidagi atomik operatsiya.** "Tekshir (`$gte`) + kamaytir (`$inc`)" MongoDB'da bitta hujjatda atomik,
+  shuning uchun oxirgi donani ikki kishi ola olmaydi va stock 0 dan pastga tushmaydi.
+- **Kompensatsiya faqat o'zinikini qaytaradi**, `$inc` kommutativ — parallel o'zgarishlar bilan aralashsa ham son to'g'ri.
+- Yutqazgan so'rov kompensatsiya qilguncha stock bir necha millisekund kam ko'rinadi — uchinchi xaridor 409 olishi mumkin
+  (xavfsiz tomondagi xato, ortiqcha sotish bo'lmaydi).
+- **Ma'lum cheklov:** server kamaytirish va kompensatsiya orasida o'chib qolsa, stock kam bo'lib qoladi
+  (hech qachon ortiqcha sotilmaydi, admin qo'lda tuzatadi).
