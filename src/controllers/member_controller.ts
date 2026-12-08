@@ -42,10 +42,7 @@ memberController.signup = async (req: Request, res: Response) => {
       result: Member = await memberService.signup(input);
     const token = await authService.createToken(result);
 
-    res.cookie("accessToken", token, {
-      ...authCookieOptions(),
-      maxAge: AUTH_TIMER * 3600 * 1000,
-    });
+    setAccessTokenCookie(res, token);
 
     res.status(HttpCode.CREATED).json({ member: result, accessToken: token });
   } catch (err) {
@@ -63,10 +60,7 @@ memberController.login = async (req: Request, res: Response) => {
       result = await memberService.login(input),
       token = await authService.createToken(result);
 
-    res.cookie("accessToken", token, {
-      ...authCookieOptions(),
-      maxAge: AUTH_TIMER * 3600 * 1000,
-    });
+    setAccessTokenCookie(res, token);
 
     res.status(HttpCode.OK).json({ member: result, accessToken: token });
   } catch (err) {
@@ -108,7 +102,7 @@ memberController.getMemberDetail = async (
 
 // POST /member/update -> body WHITELIST qilinadi (pickProfileInput): faqat memberNick, memberPhone, memberAddress, memberDesc.
 // Rasm faqat multer'dan (req.file). memberPassword, memberType, memberStatus, memberPoints, _id kelsa ham e'tiborsiz qoladi.
-// Nick/telefon band bo'lsa 400 USED_NICK_PHONE.
+// Nick/telefon band bo'lsa 400 USED_NICK_PHONE. Muvaffaqiyatli bo'lsa accessToken yangi ma'lumot bilan qayta yoziladi.
 memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("updateMember");
@@ -116,6 +110,9 @@ memberController.updateMember = async (req: ExtendedRequest, res: Response) => {
     if (req.file) input.memberImage = req.file.path.replace(/\\/g, "/");
 
     const result = await memberService.updateMember(req.member, input);
+    // Token ichida member ma'lumoti (nick, rasm ...) bor: eskisi qolmasligi uchun yangi token yaratib cookie qayta yoziladi.
+    const token = await authService.createToken(result);
+    setAccessTokenCookie(res, token);
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("updateMember ", err);
@@ -182,6 +179,14 @@ memberController.retrieveAuth = async (
     next();
   }
 };
+
+// accessToken cookie'ni yozadi: signup, login va profil yangilashda bir xil sozlama (httpOnly, sameSite, secure, 24 soat).
+function setAccessTokenCookie(res: Response, token: unknown) {
+  res.cookie("accessToken", token, {
+    ...authCookieOptions(),
+    maxAge: AUTH_TIMER * 3600 * 1000,
+  });
+}
 
 // Profil body'sidan FAQAT ruxsat etilgan matn maydonlarini oladi. Kelgan maydon satr bo'lmasa 400;
 // memberNick / memberPhone bo'sh bo'lsa 400 (ular majburiy). Hammasi boshidagi va oxiridagi bo'shliqdan tozalanadi.
