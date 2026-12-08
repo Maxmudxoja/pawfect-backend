@@ -10,8 +10,12 @@ import {
   AvailabilityInquiry,
   BookingInput,
   BookingInquiry,
+  BookingStatusInput,
 } from "../libs/types/booking";
-import { BookingStatus } from "../libs/enums/booking_enum";
+import {
+  BookingStatus,
+  GROOMER_NOTE_MAX_LENGTH,
+} from "../libs/enums/booking_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 
 const bookingService = new BookingService();
@@ -130,7 +134,10 @@ bookingController.getSchedule = async (req: AdminRequest, res: Response) => {
       : todayKst();
 
     const schedule = await bookingService.getDaySchedule(date);
-    res.render("schedule", { schedule: schedule });
+    res.render("schedule", {
+      schedule: schedule,
+      groomerNoteMaxLength: GROOMER_NOTE_MAX_LENGTH,
+    });
   } catch (err) {
     console.log("Error getSchedule ", err);
     const message =
@@ -138,6 +145,34 @@ bookingController.getSchedule = async (req: AdminRequest, res: Response) => {
     res.send(
       ` <script> alert("${message}"); window.location.replace("/admin")</script>`,
     );
+  }
+};
+
+// POST /admin/booking/status -> body: { bookingId, bookingStatus, groomerNote? }. Faqat shu uch maydon olinadi (whitelist).
+// JSON javob (jadval sahifasidagi JS axios bilan chaqiradi, keyin sahifani yangilaydi). bookingStatus enum'da bo'lmasa 400;
+// o'tish qoidalari (BOOKING_TRANSITIONS, NO_SHOW vaqti) service'da tekshiriladi.
+bookingController.updateBookingStatusByAdmin = async (
+  req: AdminRequest,
+  res: Response,
+) => {
+  try {
+    console.log("updateBookingStatusByAdmin");
+    const body = req.body ?? {};
+    if (!Object.values(BookingStatus).includes(body.bookingStatus))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+
+    const input: BookingStatusInput = {
+      bookingId: body.bookingId,
+      bookingStatus: body.bookingStatus,
+      groomerNote: body.groomerNote,
+    };
+
+    const result = await bookingService.updateBookingStatusByAdmin(input);
+    res.status(HttpCode.OK).json({ data: result });
+  } catch (err) {
+    console.log("Error updateBookingStatusByAdmin ", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
+    else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
 

@@ -9,7 +9,9 @@ import BookingModel from "../schema/Booking_model";
 import BookingSlotModel from "../schema/BookingSlot_model";
 import ServiceModel from "../schema/Service_model";
 import GroomerModel from "../schema/Groomer_model";
+import PetModel from "../schema/Pet_model";
 import PetService from "./Pet.service";
+import MemberService from "./Member.service";
 import { Member } from "../libs/types/member";
 import {
   AvailabilityInquiry,
@@ -17,6 +19,7 @@ import {
   Booking,
   BookingInput,
   BookingInquiry,
+  BookingStatusInput,
   DaySchedule,
   ScheduleCard,
   ScheduleGroomer,
@@ -27,6 +30,8 @@ import { T } from "../libs/types/common";
 import {
   BOOKING_TRANSITIONS,
   CANCEL_LIMIT_MINUTES,
+  GROOMER_NOTE_MAX_LENGTH,
+  NO_SHOW_AFTER_MINUTES,
   BOOKING_LEAD_MINUTES,
   BOOKING_MAX_DAYS,
   BookingStatus,
@@ -57,6 +62,8 @@ class BookingService {
   private readonly serviceModel;
   private readonly groomerModel;
   private readonly petService;
+  private readonly petModel;
+  private readonly memberService;
 
   constructor() {
     this.bookingModel = BookingModel;
@@ -65,6 +72,9 @@ class BookingService {
     this.groomerModel = GroomerModel;
     // Pet egasini tekshirish uchun PetService.getPet qayta ishlatiladi (boshqaniki / DELETE / noto'g'ri id -> 404).
     this.petService = new PetService();
+    // Admin DONE qilganda: pet.petCareNotes yangilanadi va egasiga +1 ball.
+    this.petModel = PetModel;
+    this.memberService = new MemberService();
   }
 
   /**SPA*/
@@ -517,7 +527,7 @@ class BookingService {
         memberRequest: booking.memberRequest,
         groomerNote: booking.groomerNote,
         bookingPrice: booking.bookingPrice,
-        actions: [],
+        actions: this.getAdminActions(booking.bookingStatus, booking.startAt),
         pet: {
           petName: pet.petName ?? "—",
           petSpecies: pet.petSpecies ?? "",
@@ -570,7 +580,102 @@ class BookingService {
     };
   }
 
+  // ADMIN: bron statusini o'zgartirish (BOOKING_TRANSITIONS ga mos, shartli findOneAndUpdate bilan).
+  //   BOOKED -> CHECKED_IN  (pet keldi)
+  //   CHECKED_IN -> DONE    groomerNote ixtiyoriy; berilsa booking.groomerNote ga yoziladi VA pet.petCareNotes
+  //                         shu izoh bilan almashtiriladi (petCareNotes ni faqat SHOP yozadi). Egasiga memberPoints +1.
+  //   BOOKED -> CANCELLED   istalgan vaqtda (2 soat cheklovi faqat user uchun) — slotlar o'chiriladi (vaqt bo'shaydi).
+  //   BOOKED -> NO_SHOW     faqat startAt + NO_SHOW_AFTER_MINUTES o'tgandan keyin, aks holda 400 — slotlar o'chiriladi.
+  // Shartli update ({ _id, bookingStatus: eski }) tufayli ikki marta bosilsa ham o'tish (va ball) bir marta bo'ladi.
+  public async updateBookingStatusByAdmin(
+    input: BookingStatusInput,
+  ): Promise<Booking> {
+    const id = this.shapeId(input.bookingId, Message.BOOKING_NOT_FOUND);
+    const nextStatus = input.bookingStatus;
+
+    const booking = await this.bookingModel
+      .findOne({ _id: id })
+      .lean<Booking>()
+      .exec();
+    if (!booking)
+      throw new Errors(HttpCode.NOT_FOUND, Message.BOOKING_NOT_FOUND);
+
+    const prevStatus = booking.bookingStatus;
+    if (!BOOKING_TRANSITIONS[prevStatus].includes(nextStatus))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_STATUS_TRANSITION);
+    if (nextStatus === BookingStatus.NO_SHOW && !this.canMarkNoShow(booking.startAt))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.NO_SHOW_TOO_EARLY);
+
+    const update: T = { bookingStatus: nextStatus };
+    const groomerNote =
+      nextStatus === BookingStatus.DONE
+        ? this.parseGroomerNote(input.groomerNote)
+        : undefined;
+    if (groomerNote) update.groomerNote = groomerNote;
+
+    const result = await this.bookingModel
+      .findOneAndUpdate(
+        { _id: id, bookingStatus: prevStatus },
+        { $set: update },
+        { new: true },
+      )
+      .lean<Booking>()
+      .exec();
+    if (!result)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_STATUS_TRANSITION);
+
+    // Yon ta'sirlar — faqat o'tish muvaffaqiyatli bo'lgandan keyin.
+    if (
+      nextStatus === BookingStatus.CANCELLED ||
+      nextStatus === BookingStatus.NO_SHOW
+    ) {
+      await this.bookingSlotModel.deleteMany({ bookingId: id }).exec();
+    }
+    if (nextStatus === BookingStatus.DONE) {
+      if (groomerNote) {
+        await this.petModel
+          .updateOne(
+            { _id: booking.petId },
+            { $set: { petCareNotes: groomerNote } },
+          )
+          .exec();
+      }
+      await this.memberService.addUserPoint(
+        { _id: booking.memberId } as Member,
+        1,
+      );
+    }
+
+    return result;
+  }
+
   /** Yordamchi funksiyalar */
+
+  // NO_SHOW faqat bron boshlanganidan NO_SHOW_AFTER_MINUTES o'tgandan keyin mumkin.
+  private canMarkNoShow(startAt: Date): boolean {
+    return (
+      Date.now() >=
+      new Date(startAt).getTime() + NO_SHOW_AFTER_MINUTES * MINUTE_MS
+    );
+  }
+
+  // Admin kartochkasida ko'rinadigan tugmalar: BOOKING_TRANSITIONS dagi o'tishlar,
+  // NO_SHOW esa faqat vaqti kelganda (aks holda server baribir 400 qaytaradi).
+  private getAdminActions(status: BookingStatus, startAt: Date): BookingStatus[] {
+    return BOOKING_TRANSITIONS[status].filter(
+      (next) => next !== BookingStatus.NO_SHOW || this.canMarkNoShow(startAt),
+    );
+  }
+
+  // groomerNote ixtiyoriy: berilsa string va GROOMER_NOTE_MAX_LENGTH belgidan oshmasligi kerak, aks holda 400.
+  // Bo'sh (yoki faqat bo'shliq) bo'lsa undefined — eski petCareNotes o'chib ketmaydi.
+  private parseGroomerNote(value: any): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== "string" || value.length > GROOMER_NOTE_MAX_LENGTH)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_GROOMER_NOTE);
+    const note = value.trim();
+    return note === "" ? undefined : note;
+  }
 
   // Bir groomer ustunida vaqti kesishgan kartochkalarni (masalan CANCELLED + o'sha vaqtdagi yangi bron)
   // yonma-yon "yo'lak"larga (lane) taqsimlaydi: har kartochka bo'sh bo'lgan birinchi yo'lakka tushadi.

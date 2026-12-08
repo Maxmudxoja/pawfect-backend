@@ -54,6 +54,8 @@ export enum Message {
   BOOKING_NOT_FOUND = "Booking not found !",
   INVALID_STATUS_TRANSITION = "This booking status cannot be changed !",
   CANCEL_TOO_LATE = "It is too late to cancel this booking !",
+  NO_SHOW_TOO_EARLY = "It is too early to mark this booking as no-show !",
+  INVALID_GROOMER_NOTE = "Groomer note must be a short text !",
 
   // Admin mahsulot formasi ga oid xabarlar.
   INVALID_PRODUCT_INPUT = "Invalid product data !",

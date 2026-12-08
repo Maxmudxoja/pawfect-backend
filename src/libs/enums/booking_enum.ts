@@ -38,3 +38,9 @@ export const MEMBER_REQUEST_MAX_LENGTH = 500;
 
 // Bekor qilish chegarasi: boshlanishiga shuncha daqiqadan kam qolgan bronni egasi bekor qila olmaydi.
 export const CANCEL_LIMIT_MINUTES = 120;
+
+// Admin bronni NO_SHOW (kelmadi) deb belgilashi mumkin bo'lgan vaqt: boshlanishidan shuncha daqiqa o'tgandan keyin.
+export const NO_SHOW_AFTER_MINUTES = 30;
+
+// Groomer izohi (groomerNote -> pet.petCareNotes) maksimal uzunligi, belgilarda.
+export const GROOMER_NOTE_MAX_LENGTH = 1000;

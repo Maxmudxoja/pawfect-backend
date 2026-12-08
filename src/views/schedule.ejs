@@ -13,6 +13,13 @@
     CANCELLED: "status-off",
     NO_SHOW: "status-off",
   };
+  // Admin status tugmalari: matn va Bootstrap rangi.
+  const ACTION_BUTTONS = {
+    CHECKED_IN: { label: "Check-in", css: "btn-warning" },
+    DONE: { label: "Done", css: "btn-success" },
+    CANCELLED: { label: "Cancel", css: "btn-outline-secondary" },
+    NO_SHOW: { label: "No-show", css: "btn-outline-dark" },
+  };
 %>
 
 <body>
@@ -93,6 +100,14 @@
             <% if (card.groomerNote) { %>
               <div class="card-note">Note: <%= card.groomerNote %></div>
             <% } %>
+            <% if (card.actions.length) { %>
+              <!-- Faqat ruxsat etilgan o'tishlar tugmasi (BOOKING_TRANSITIONS, NO_SHOW — vaqti kelganda) -->
+              <div class="card-actions">
+                <% card.actions.forEach(function (action) { %>
+                  <button type="button" class="btn btn-sm <%= ACTION_BUTTONS[action].css %> status-action" data-status="<%= action %>"><%= ACTION_BUTTONS[action].label %></button>
+                <% }) %>
+              </div>
+            <% } %>
           </div>
         <% }) %>
       </div>
@@ -117,6 +132,24 @@
             <thead><tr><th>Vaccine</th><th>Date</th><th>Next due</th></tr></thead>
             <tbody id="pet-modal-vaccinations"></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DONE MODALI: groomer izohi (ixtiyoriy). Berilsa pet'ning petCareNotes i shu izoh bilan almashtiriladi. -->
+    <div class="pf-modal-backdrop" id="done-modal">
+      <div class="pf-modal">
+        <div class="pf-modal-head">
+          <span>Finish grooming</span>
+          <button type="button" class="close pf-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="pf-modal-body">
+          <label for="done-note">Groomer note (optional) — replaces the pet's care notes</label>
+          <textarea id="done-note" class="form-control" rows="4" maxlength="<%= groomerNoteMaxLength %>" placeholder="e.g. Bites when nails are trimmed, ears are sensitive"></textarea>
+          <div class="done-buttons">
+            <button type="button" class="btn btn-secondary pf-modal-close">Close</button>
+            <button type="button" class="btn btn-success" id="done-submit">Mark as done</button>
+          </div>
         </div>
       </div>
     </div>

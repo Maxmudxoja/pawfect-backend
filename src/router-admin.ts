@@ -77,6 +77,16 @@ routerAdmin.get(
   bookingController.getSchedule,
 );
 
+// POST /admin/booking/status kelsa verifyRestaurant admin (SHOP) ni tekshiradi, keyin updateBookingStatusByAdmin
+// body'dagi { bookingId, bookingStatus, groomerNote? } bo'yicha bron statusini BOOKING_TRANSITIONS ga ko'ra o'zgartiradi
+// (BOOKED->CHECKED_IN, CHECKED_IN->DONE (+petCareNotes, +1 ball), BOOKED->CANCELLED, BOOKED->NO_SHOW (30 daqiqadan keyin))
+// va JSON { data } qaytaradi. CANCELLED / NO_SHOW da slotlar o'chiriladi (vaqt yana bo'shaydi).
+routerAdmin.post(
+  "/booking/status",
+  restaurantController.verifyRestaurant,
+  bookingController.updateBookingStatusByAdmin,
+);
+
 /** Users Member controller**/
 // GET /admin/user/all kelsa verifyRestaurant tekshiradi, keyin getUsers barcha userlarni olib "users" EJS sahifasida render qiladi.
 routerAdmin.get(

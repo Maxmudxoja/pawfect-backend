@@ -32,7 +32,56 @@ function openPetModal(pet) {
   $("#pet-modal").addClass("open");
 }
 
+// Admin status o'zgartirish: POST /admin/booking/status, muvaffaqiyatli bo'lsa sahifa yangilanadi.
+// Session tugagan bo'lsa server JSON emas, alert'li HTML qaytaradi — u holda login sahifasiga yuboriladi.
+async function changeBookingStatus(bookingId, bookingStatus, groomerNote) {
+  try {
+    const response = await axios.post("/admin/booking/status", {
+      bookingId: bookingId,
+      bookingStatus: bookingStatus,
+      groomerNote: groomerNote,
+    });
+    if (response.data && response.data.data) {
+      window.location.reload();
+    } else {
+      alert("Session expired, please login again.");
+      window.location.replace("/admin/login");
+    }
+  } catch (err) {
+    console.log(err);
+    const message = err.response && err.response.data && err.response.data.message;
+    alert(message || "Booking update failed!");
+  }
+}
+
 $(function () {
+  let doneBookingId = null;
+
+  // Status tugmalari. DONE — izoh oynasini ochadi, qolganlari tasdiqlashdan keyin darhol yuboriladi.
+  $(".status-action").on("click", function () {
+    const card = $(this).closest(".booking-card");
+    // .attr: jQuery .data() raqamga o'xshagan id ni songa o'girib yuborishi mumkin.
+    const bookingId = card.attr("data-booking-id");
+    const nextStatus = $(this).attr("data-status");
+
+    if (nextStatus === "DONE") {
+      doneBookingId = bookingId;
+      $("#done-note").val("");
+      $("#done-modal").addClass("open");
+      return;
+    }
+
+    const labels = { CHECKED_IN: "check in", CANCELLED: "cancel", NO_SHOW: "mark as no-show" };
+    if (confirm(`Do you want to ${labels[nextStatus] || nextStatus} this booking?`)) {
+      changeBookingStatus(bookingId, nextStatus);
+    }
+  });
+
+  $("#done-submit").on("click", function () {
+    if (!doneBookingId) return;
+    changeBookingStatus(doneBookingId, "DONE", $("#done-note").val());
+  });
+
   // Pet nomini bosganda modal ochiladi.
   $(".booking-card .card-pet").on("click", function () {
     const pet = $(this).closest(".booking-card").data("pet");
