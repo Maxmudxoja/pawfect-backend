@@ -18,6 +18,11 @@ export const authCookieOptions = () => ({
 export const MORGAN_FORMAT = `:method :url :response-time ms [:status] \n`;
 
 import mongoose from "mongoose";
+
+// strictQuery: query filtridagi schema'da yo'q maydonlar e'tiborsiz qoldiriladi (Mongoose 6 dagi joriy xatti-harakat).
+// Aniq yozib qo'yilgan: Mongoose 7 default'ni false ga o'zgartiradi — yangilanganda filtrlar jimgina o'zgarib qolmasin.
+// Bu fayl barcha service'lar orqali yuklanadi (server, jobs, seed skriptlari), shuning uchun sozlama hamma joyda amal qiladi.
+mongoose.set("strictQuery", true);
 // String ko'rinishidagi id ni mongoose ObjectId ga o'giradi (bazada qidirish uchun).
 // Agar allaqachon ObjectId bo'lsa, o'zgartirmasdan qaytaradi.
 export const shapeIntoMongooseObjectId = (target: any) => {

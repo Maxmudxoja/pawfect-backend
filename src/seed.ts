@@ -11,6 +11,8 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose, { Model } from "mongoose";
+// strictQuery sozlamasi (libs/config) — seed ham server bilan bir xil query qoidalarida ishlasin.
+import "./libs/config";
 import { isDeepStrictEqual } from "util";
 import ServiceModel from "./schema/Service_model";
 import GroomerModel from "./schema/Groomer_model";
