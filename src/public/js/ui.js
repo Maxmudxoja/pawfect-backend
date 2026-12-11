@@ -183,8 +183,74 @@
     if (initial) initial.hidden = false;
   }
 
+  // Status nomlari (includes/status-pill.ejs dagi bilan bir xil). Noma'lum status — o'zi yoziladi.
+  const STATUS_LABELS = {
+    BOOKED: "Booked", CHECKED_IN: "In progress", DONE: "Done", CANCELLED: "Cancelled", NO_SHOW: "No-show",
+    PROCESS: "On sale", PAUSE: "Paused", DELETE: "Deleted", ACTIVE: "Active", BLOCK: "Blocked",
+  };
+  function statusLabel(status) {
+    return STATUS_LABELS[status] || String(status || "");
+  }
+
+  // Mavjud .pf-pill ni yangi statusga o'tkazadi (rang CSS transition bilan silliq almashadi).
+  function setPill(pill, status) {
+    if (!pill) return;
+    pill.className = "pf-pill pf-pill--" + status;
+    pill.dataset.status = status;
+    pill.textContent = statusLabel(status);
+  }
+
+  // 32000 -> "32,000원" (narx wonda, butun son).
+  function formatWon(value) {
+    return Number(value || 0).toLocaleString("en-US") + "원";
+  }
+
+  // Sahifaga kirish animatsiyasi: <body data-rise> bo'lsa .pf-rise elementlari navbat bilan pastdan suzib chiqadi.
+  // html.pf-anim (header'dagi inline skript, faqat harakat cheklanmaganda) boshlang'ich yashirin holatni beradi;
+  // anime.js bo'lmasa yoki tugamasa — 2.5 soniyadan keyin hammasi baribir ko'rsatiladi. Tugagach callback'lar chaqiriladi.
+  const riseCallbacks = [];
+  let risen = false;
+  function onRise(callback) {
+    if (risen) callback();
+    else riseCallbacks.push(callback);
+  }
+  function finishRise() {
+    if (risen) return;
+    risen = true;
+    document.documentElement.classList.remove("pf-anim");
+    riseCallbacks.splice(0).forEach((callback) => callback());
+  }
+  function runRise() {
+    const root = document.documentElement;
+    // data-rise bo'lmagan sahifalar (masalan auth sahifalari) o'z animatsiyasini o'zi boshqaradi — pf-anim'ga tegilmaydi.
+    if (!document.body || !document.body.hasAttribute("data-rise")) return;
+    if (!root.classList.contains("pf-anim") || !window.anime || reducedMotion()) return finishRise();
+    const items = document.querySelectorAll(".pf-rise");
+    if (!items.length) return finishRise();
+    setTimeout(finishRise, 2500);
+    window.anime({
+      targets: items,
+      opacity: [0, 1],
+      translateY: [14, 0],
+      duration: 520,
+      delay: window.anime.stagger(70),
+      easing: "cubicBezier(0.22, 1, 0.36, 1)",
+      complete: () => {
+        items.forEach((item) => {
+          item.style.transform = "";
+          item.style.opacity = "";
+        });
+        finishRise();
+      },
+    });
+  }
+
   window.pf = {
     avatarFallback: avatarFallback,
+    statusLabel: statusLabel,
+    setPill: setPill,
+    formatWon: formatWon,
+    onRise: onRise,
     toast: toast,
     confirm: confirmDialog,
     openDialog: openDialog,
@@ -258,6 +324,9 @@
         }, 0);
       });
     });
+
+    // 5) Kirish animatsiyasi (<body data-rise>).
+    runRise();
   });
 
   // Orqaga tugmasi bilan sahifa keshdan qaytsa, tugmalar yuklanish holatida qolib ketmasin.

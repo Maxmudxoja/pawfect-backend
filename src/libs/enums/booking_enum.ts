@@ -57,3 +57,6 @@ export const NO_SHOW_NOTIFY_LOOKBACK_DAYS = 2;
 
 // Tozalash ishining jadvali (cron ifodasi, Asia/Seoul): har 10 daqiqada.
 export const BOOKING_CLEANUP_CRON = "*/10 * * * *";
+
+// Admin dashboard: "Next up" ro'yxatida ko'rsatiladigan keyingi bronlar soni.
+export const DASHBOARD_NEXT_LIMIT = 3;

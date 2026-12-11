@@ -20,7 +20,9 @@ import {
   BookingInput,
   BookingInquiry,
   BookingStatusInput,
+  DashboardSummary,
   DaySchedule,
+  NextBooking,
   ScheduleCard,
   ScheduleGroomer,
   ScheduleStats,
@@ -647,6 +649,117 @@ class BookingService {
     }
 
     return result;
+  }
+
+  /** ADMIN DASHBOARD (faqat o'qish) */
+
+  // Bugungi (KST) yig'ma: faol bronlar soni (BOOKED + CHECKED_IN + DONE), jarayondagi, tugagan,
+  // kutilayotgan tushum (shu bronlar bookingPrice yig'indisi) va groomer bo'yicha bronlar soni.
+  public async getDashboardSummary(date: string): Promise<DashboardSummary> {
+    const dayStart = kstDate(date, 0);
+    const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+    const activeStatuses = [
+      BookingStatus.BOOKED,
+      BookingStatus.CHECKED_IN,
+      BookingStatus.DONE,
+    ];
+
+    const rows: T[] = await this.bookingModel
+      .aggregate([
+        {
+          $match: {
+            startAt: { $gte: dayStart, $lt: dayEnd },
+            bookingStatus: { $in: activeStatuses },
+          },
+        },
+        {
+          $group: {
+            _id: { status: "$bookingStatus", groomerId: "$groomerId" },
+            count: { $sum: 1 },
+            revenue: { $sum: "$bookingPrice" },
+          },
+        },
+      ])
+      .exec();
+
+    const summary: DashboardSummary = {
+      date,
+      todayBookings: 0,
+      inProgress: 0,
+      done: 0,
+      expectedRevenue: 0,
+      byGroomer: {},
+    };
+    for (const row of rows) {
+      const groomerId = String(row._id.groomerId);
+      summary.todayBookings += row.count;
+      summary.expectedRevenue += row.revenue;
+      summary.byGroomer[groomerId] =
+        (summary.byGroomer[groomerId] ?? 0) + row.count;
+      if (row._id.status === BookingStatus.CHECKED_IN)
+        summary.inProgress += row.count;
+      if (row._id.status === BookingStatus.DONE) summary.done += row.count;
+    }
+    return summary;
+  }
+
+  // "Next up": hozirdan keyin boshlanadigan eng yaqin BOOKED bronlar (pet, xizmat va groomer nomi bilan).
+  public async getNextBookings(
+    now: Date,
+    limit: number,
+  ): Promise<NextBooking[]> {
+    const today = toKstParts(now).date;
+    const rows: T[] = await this.bookingModel
+      .aggregate([
+        {
+          $match: {
+            bookingStatus: BookingStatus.BOOKED,
+            startAt: { $gte: now },
+          },
+        },
+        { $sort: { startAt: 1, _id: 1 } },
+        { $limit: limit },
+        {
+          $lookup: {
+            from: "pets",
+            localField: "petId",
+            foreignField: "_id",
+            as: "petData",
+          },
+        },
+        {
+          $lookup: {
+            from: "services",
+            localField: "serviceId",
+            foreignField: "_id",
+            as: "serviceData",
+          },
+        },
+        {
+          $lookup: {
+            from: "groomers",
+            localField: "groomerId",
+            foreignField: "_id",
+            as: "groomerData",
+          },
+        },
+      ])
+      .exec();
+
+    return rows.map((row) => {
+      const parts = toKstParts(new Date(row.startAt));
+      return {
+        bookingId: String(row._id),
+        date: parts.date,
+        time: minutesToHhmm(parts.minutes),
+        isToday: parts.date === today,
+        petName: row.petData[0]?.petName ?? "—",
+        petSpecies: row.petData[0]?.petSpecies ?? "",
+        petSize: row.petSizeAtBooking,
+        serviceName: row.serviceData[0]?.serviceName ?? "—",
+        groomerName: row.groomerData[0]?.groomerName ?? "—",
+      };
+    });
   }
 
   /** Yordamchi funksiyalar */

@@ -15,21 +15,54 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { parseLoginInput } from "../libs/utils/loginInput";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
 import { prefersHtml, withToast } from "../libs/utils/adminToast";
+import BookingService from "../models/Booking.service";
+import ProductService from "../models/Product.service";
+import GroomerService from "../models/Groomer.service";
+import { DASHBOARD_NEXT_LIMIT } from "../libs/enums/booking_enum";
+import { LOW_STOCK_THRESHOLD } from "../libs/enums/product_enum";
+import { toKstParts, todayKst, weekdayOf } from "../libs/utils/kst";
 
 const memberService = new MemberService();
+const bookingService = new BookingService();
+const productService = new ProductService();
+const groomerService = new GroomerService();
 const restaurantController: T = {};
 
-// GET /admin -> "home" sahifasini render qiladi.
-// Login qilingan SHOP bo'lsa — mahsulotlar sahifasiga (dashboard qo'shilguncha), aks holda kirish sahifasi.
-restaurantController.goHome = (req: AdminRequest, res: Response) => {
+// GET /admin -> login qilingan SHOP uchun "dashboard" (bugungi KST yig'ma: bronlar, "Next up", kam qolgan mahsulotlar,
+// bugun ishlaydigan groomerlar — hammasi faqat o'qish), aks holda "home" (kirish sahifasi).
+// Dashboard ma'lumotini olishda xato bo'lsa — "error" sahifasi (status kodi saqlanadi).
+restaurantController.goHome = async (req: AdminRequest, res: Response) => {
   try {
     console.log("Go Home");
-    if (req.session?.member?.memberType === MemberType.SHOP)
-      return res.redirect("/admin/product/all");
-    res.render(`home`);
+    const member = req.session?.member;
+    if (member?.memberType !== MemberType.SHOP) return res.render(`home`);
+
+    const now = new Date();
+    const today = todayKst();
+    const [summary, nextBookings, lowStock, groomers] = await Promise.all([
+      bookingService.getDashboardSummary(today),
+      bookingService.getNextBookings(now, DASHBOARD_NEXT_LIMIT),
+      productService.getLowStockProducts(),
+      groomerService.getWorkingGroomers(today),
+    ]);
+
+    res.render(`dashboard`, {
+      member,
+      greeting: greetingFor(toKstParts(now).minutes),
+      dateLabel: kstDateLabel(today),
+      summary,
+      nextBookings,
+      lowStock,
+      groomers,
+      lowStockThreshold: LOW_STOCK_THRESHOLD,
+    });
   } catch (err) {
     console.log("Error go home ", err);
-    res.redirect(`/admin`);
+    const error = err instanceof Errors ? err : Errors.standard;
+    res.status(error.code).render(`error`, {
+      code: error.code,
+      message: error.message,
+    });
   }
 };
 
@@ -57,7 +90,7 @@ restaurantController.getLogin = (req: Request, res: Response) => {
 
 // POST /admin/signup -> rasm majburiy (bo'lmasa IMAGE_REQUIRED). Body WHITELIST: faqat memberNick, memberPhone, memberPassword,
 // memberAddress, memberDesc olinadi; memberType server tomonda SHOP qilib qo'yiladi (memberStatus, memberPoints kelsa ham tashlanadi).
-// Natija req.session.member ga yoziladi, session saqlangach /admin/product/all ga redirect. Xato bo'lsa yuklangan rasm o'chiriladi.
+// Natija req.session.member ga yoziladi, session saqlangach /admin (dashboard) ga redirect. Xato bo'lsa yuklangan rasm o'chiriladi.
 restaurantController.processSignup = async (
   req: AdminRequest,
   res: Response,
@@ -84,7 +117,7 @@ restaurantController.processSignup = async (
 
     req.session.member = result;
     req.session.save(function () {
-      res.redirect("/admin/product/all");
+      res.redirect("/admin");
     });
   } catch (err) {
     console.log("Error processing sign up ", err);
@@ -104,7 +137,7 @@ restaurantController.processSignup = async (
   }
 };
 
-// POST /admin/login -> faqat ACTIVE SHOP member: nick/parolni tekshiradi, req.session.member ga yozadi, saqlangach /admin/product/all ga redirect qiladi.
+// POST /admin/login -> faqat ACTIVE SHOP member: nick/parolni tekshiradi, req.session.member ga yozadi, saqlangach /admin (dashboard) ga redirect qiladi.
 restaurantController.processLogin = async (
   req: AdminRequest,
   res: Response,
@@ -118,7 +151,7 @@ restaurantController.processLogin = async (
 
     req.session.member = result;
     req.session.save(function () {
-      res.redirect("/admin/product/all");
+      res.redirect("/admin");
     });
   } catch (err) {
     console.log("Error processing login ", err);
@@ -237,6 +270,21 @@ function trimText(value: unknown): string {
 // Xatodan keyin formaga qaytariladigan qiymat: faqat satr, bo'shliqsiz, 100 belgigacha (EJS <%= %> uni escape qiladi).
 function formText(value: unknown): string {
   return typeof value === "string" ? value.trim().slice(0, 100) : "";
+}
+
+// Dashboard salomlashuvi KST soatiga qarab (kun boshidan daqiqalar).
+function greetingFor(minutes: number): string {
+  if (minutes < 12 * 60) return "Good morning";
+  if (minutes < 18 * 60) return "Good afternoon";
+  return "Good evening";
+}
+
+// "2026-12-11" -> "Friday, December 11" (hafta kuni KST sanasidan, server mintaqasiga bog'liq emas).
+function kstDateLabel(date: string): string {
+  const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const [, month, day] = date.split("-").map(Number);
+  return `${WEEKDAYS[weekdayOf(date)]}, ${MONTHS[month - 1]} ${day}`;
 }
 
 export default restaurantController;

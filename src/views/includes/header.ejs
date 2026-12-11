@@ -4,6 +4,7 @@
     title          — brauzer sarlavhasi ("Products · Pawfect Admin")
     css            — sahifaning o'z CSS fayllari (/css/<nom>.css), main.css dan keyin ulanadi
     bodyClass      — <body> klassi
+    rise           — true bo'lsa .pf-rise elementlari kirishda navbat bilan suzib chiqadi (ui.js, faqat harakat cheklanmaganda)
     legacyBootstrap— true bo'lsa Bootstrap 4 CSS (faqat hali qayta chizilmagan sahifalar uchun, vaqtincha)
   Toast: res.locals.toast (?toast= kaliti, adminToast middleware) yoki render'da berilgan toast -> <body data-toast>,
   ui.js sahifa yuklanganda uni ko'rsatadi. Matn escape qilingan holda (EJS chiqarish tegi bilan) yoziladi.
@@ -46,8 +47,14 @@
     <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
     <script src="/js/ui.js"></script>
+    <% if (locals.rise) { %>
+    <script>
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("pf-anim");
+    </script>
+    <% } %>
   </head>
   <body
     class="<%= locals.bodyClass || '' %>"
+    <% if (locals.rise) { %>data-rise<% } %>
     <% if (pageToast) { %>data-toast-type="<%= pageToast.type %>" data-toast="<%= pageToast.message %>"<% } %>
   >

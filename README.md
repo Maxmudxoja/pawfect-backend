@@ -17,7 +17,7 @@ Pawfect는 반려동물 용품 쇼핑몰과 미용 예약을 하나로 묶은 �
 - Product catalog with paging, sorting, name search and filters by collection (`FOOD`, `SNACK`, `TOY`, `CARE`, `ACCESSORY`) and target (`DOG`, `CAT`, `ALL`)
 - Orders where the server calculates prices and totals (free delivery from 50,000 won, otherwise a 3,000 won fee)
 - Payment (`PAUSE` → `PROCESS`) decrements stock atomically and adds a member point exactly once
-- Admin pages (EJS) for products, the daily grooming schedule and users
+- Admin pages (EJS): a dashboard with today's numbers, the daily grooming schedule, products and users
 
 **Pet profile**
 - Pet card: species, breed, size, gender, neutered flag, birth date, weight, allergies, photo
@@ -186,7 +186,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/admin` | none | Admin home |
+| GET | `/admin` | none | Dashboard for the logged-in shop (today in KST: bookings, in progress, done, expected revenue, next 3 bookings, low stock, groomers working today); landing page otherwise |
 | GET / POST | `/admin/signup` | none | Create the shop account (only one allowed, image required) |
 | GET / POST | `/admin/login` | none | Shop login |
 | GET | `/admin/logout` | none | Log out |

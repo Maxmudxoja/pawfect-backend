@@ -931,6 +931,12 @@ body.pf-no-scroll {
   .pf-dialog-backdrop.is-open .pf-dialog {
     animation: pf-dialog-in 0.3s var(--ease) both;
   }
+
+  /* Sahifaga kirish (<body data-rise>): ui.js anime.js bilan ko'rsatguncha yashirin. */
+  html.pf-anim body[data-rise] .pf-rise {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 
 @keyframes pf-toe-hop {

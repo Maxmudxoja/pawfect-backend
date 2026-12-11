@@ -131,3 +131,29 @@ export interface DaySchedule {
   cards: ScheduleCard[];
   stats: ScheduleStats;
 }
+
+/** ADMIN DASHBOARD (views/dashboard.ejs) — faqat o'qish uchun yig'ma ma'lumot, "bugun" = KST sanasi. */
+
+// Bugungi bronlar: todayBookings = BOOKED + CHECKED_IN + DONE (CANCELLED / NO_SHOW sanalmaydi),
+// expectedRevenue — shu bronlar narxi yig'indisi (wonda). byGroomer — groomerId -> bugungi faol bronlar soni.
+export interface DashboardSummary {
+  date: string;
+  todayBookings: number;
+  inProgress: number; // CHECKED_IN
+  done: number; // DONE
+  expectedRevenue: number;
+  byGroomer: Record<string, number>;
+}
+
+// "Next up" ro'yxatidagi bron: hozirdan keyingi BOOKED. isToday = false bo'lsa sanasi ham ko'rsatiladi.
+export interface NextBooking {
+  bookingId: string;
+  date: string; // "YYYY-MM-DD" (KST)
+  time: string; // "HH:mm" (KST)
+  isToday: boolean;
+  petName: string;
+  petSpecies: string;
+  petSize: PetSize;
+  serviceName: string;
+  groomerName: string;
+}

@@ -1,7 +1,12 @@
 // PRODUCT SERVICE: mahsulotlar bilan bog'liq business logic. Ichida ViewService ham ishlatiladi (ko'rishlarni hisoblash uchun).
 import { T } from "../libs/types/common";
 import { shapeIntoMongooseObjectId } from "../libs/config";
-import { ProductStatus, ProductTarget } from "../libs/enums/product_enum";
+import {
+  LOW_STOCK_LIST_LIMIT,
+  LOW_STOCK_THRESHOLD,
+  ProductStatus,
+  ProductTarget,
+} from "../libs/enums/product_enum";
 import { escapeRegex } from "../libs/utils/queryParams";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import {
@@ -127,6 +132,19 @@ class ProductService {
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
     return result;
+  }
+
+  // Admin dashboard: kam qolgan mahsulotlar (DELETE'dan tashqari, PAUSE ham kiradi), eng kami birinchi.
+  public async getLowStockProducts(): Promise<Product[]> {
+    return await this.productModel
+      .find({
+        productStatus: { $ne: ProductStatus.DELETE },
+        productLeftCount: { $lte: LOW_STOCK_THRESHOLD },
+      })
+      .sort({ productLeftCount: 1, productName: 1 })
+      .limit(LOW_STOCK_LIST_LIMIT)
+      .lean<Product[]>()
+      .exec();
   }
 
   // Admin yangi mahsulot yaratadi (input controller'da whitelist qilingan). Unique index (nom+og'irlik) buzilsa yoki validatsiya xatosi bo'lsa 400.

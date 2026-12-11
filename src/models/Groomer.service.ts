@@ -3,6 +3,7 @@
 import GroomerModel from "../schema/Groomer_model";
 import { Groomer } from "../libs/types/service";
 import { GroomerStatus } from "../libs/enums/service_enum";
+import { weekdayOf } from "../libs/utils/kst";
 
 // Controller'lar `new GroomerService()` qilib shu class metodlarini chaqiradi.
 class GroomerService {
@@ -21,6 +22,17 @@ class GroomerService {
     return await this.groomerModel
       .find({ groomerStatus: GroomerStatus.ACTIVE })
       .sort({ createdAt: 1 })
+      .lean<Groomer[]>()
+      .exec();
+  }
+
+  /**SSR*/
+
+  // Admin dashboard: berilgan sanada (KST hafta kuni bo'yicha) ishlaydigan ACTIVE groomerlar.
+  public async getWorkingGroomers(date: string): Promise<Groomer[]> {
+    return await this.groomerModel
+      .find({ groomerStatus: GroomerStatus.ACTIVE, workDays: weekdayOf(date) })
+      .sort({ workStart: 1, createdAt: 1 })
       .lean<Groomer[]>()
       .exec();
   }
