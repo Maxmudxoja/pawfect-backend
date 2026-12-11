@@ -221,4 +221,12 @@ router.post(
   notificationController.readNotification,
 );
 
+// POST /notification/read-all kelsa verifyAuth userni tekshiradi, keyin readAllNotifications faqat shu userning
+// barcha o'qilmagan bildirishnomalarini isRead = true qiladi va { modifiedCount } qaytaradi.
+router.post(
+  "/notification/read-all",
+  memberController.verifyAuth,
+  notificationController.readAllNotifications,
+);
+
 export default router;

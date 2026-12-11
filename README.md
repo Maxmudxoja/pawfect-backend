@@ -45,7 +45,7 @@ Pawfect는 반려동물 용품 쇼핑몰과 미용 예약을 하나로 묶은 �
 - `bookingCleanup` every 10 minutes: auto no-show, broken booking cleanup, orphan slot cleanup
 - `dailyReminders` at 09:00 KST: vaccination due within 7 days, tomorrow's bookings
 - Idempotent notification writes (unique key + upsert), kept for 90 days (TTL index)
-- `GET /notification/my` and `POST /notification/read` (single or all)
+- `GET /notification/my`, `POST /notification/read` (single or all) and `POST /notification/read-all`
 
 ## Architecture
 
@@ -192,6 +192,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | POST | `/booking/cancel` | user | Cancel my booking |
 | GET | `/notification/my` | user | My notifications (`isRead`, `page`, `limit`) |
 | POST | `/notification/read` | user | Mark one (`notificationId`) or all (`all: true`) as read |
+| POST | `/notification/read-all` | user | Mark all my unread notifications as read; returns `{ modifiedCount }` |
 
 ### Admin (`router-admin.ts`, prefix `/admin`)
 
