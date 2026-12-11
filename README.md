@@ -220,6 +220,7 @@ Environment variables (see [.env.example](.env.example)):
 | `SESSION_SECRET` | Admin session signing secret |
 | `CLIENT_URLS` | Comma-separated allowed frontend origins, default `http://localhost:3000` |
 | `NODE_ENV` | `production` enables `secure` cookies |
+| `TRUST_PROXY` | Number of trusted reverse proxies (usually `1`); empty = disabled |
 | `CRON_ENABLED` | `false` disables scheduled jobs (enabled when not set) |
 
 ```bash
@@ -227,9 +228,18 @@ npm run seed         # services, groomers and sample products (safe to run again
 npm run start:dev    # dev server with nodemon
 ```
 
-- Create the shop admin at `http://localhost:3003/admin/signup` (only one shop account can exist).
+- Create the shop admin at `http://localhost:3003/admin/signup` (port = `PORT` in `.env`; only one shop account can exist).
 - `npm run jobs:run` runs both jobs once and prints the result; `npm run jobs:run -- cleanup` or `-- daily` runs one.
 - `npm run reset:test` lists test data that would be removed (dry run); `npm run reset:test -- --yes` removes it. Real users, the real admin, products, services and groomers are not touched.
+
+Production build:
+
+```bash
+npm run build        # compiles TypeScript to dist/ and copies EJS views and public assets
+npm run start:prod   # runs dist/server.js
+```
+
+Run `start:prod` from the project root: `.env` and `uploads/` are read from the current directory.
 
 ## Project structure
 
@@ -244,7 +254,7 @@ src/
 ├── models/              # services (business logic)
 ├── schema/              # Mongoose schemas and indexes
 ├── jobs/                # cron jobs: bookingCleanup, dailyReminders, runner
-├── scripts/             # runJobs, resetTestData
+├── scripts/             # runJobs, resetTestData, copyAssets (build)
 ├── libs/
 │   ├── enums/           # statuses, transitions, constants
 │   ├── types/           # TypeScript types
@@ -258,7 +268,7 @@ docs/ER_MODEL.md         # data model, indexes, booking/order/job flows
 
 ## Production notes
 
-- **Reverse proxy:** `trust proxy` is not set in the code yet. Behind a TLS-terminating proxy with `NODE_ENV=production`, add `app.set("trust proxy", 1)`, otherwise express-session will not send the `secure` admin cookie.
+- **Reverse proxy:** behind a TLS-terminating proxy (nginx, load balancer) with `NODE_ENV=production`, set `TRUST_PROXY=1` (number of proxies in front of the app). Otherwise express-session does not see the request as HTTPS and will not send the `secure` admin cookie. An invalid value stops the server at startup.
 - **One site for frontend and API:** cookies use `SameSite=Lax`, so the SPA and the API should be served from the same site (for example `example.com` and `api.example.com`). A different site would need `SameSite=None`.
 - **Scheduled jobs:** the job lock works inside one process only. With several instances, set `CRON_ENABLED=true` on exactly one of them and `false` on the others.
 

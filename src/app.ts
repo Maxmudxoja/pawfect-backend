@@ -26,6 +26,12 @@ const store = new MongoDBStore({
 /** 1-ENTRANCE **/
 // express app objecti yaratiladi.
 const app = express();
+
+// TRUST_PROXY: server HTTPS'ni tugatadigan proxy (nginx, load balancer) ortida bo'lsa, ishonilgan proxy'lar soni (odatda 1).
+// Shunda req.secure / req.ip X-Forwarded-* sarlavhalaridan olinadi va production'da (secure cookie) admin session cookie'si yuboriladi.
+// Berilmasa yoki bo'sh bo'lsa — hech narsa o'zgarmaydi. Manfiy bo'lmagan butun son bo'lmasa server ishga tushmaydi (sozlama xatosi).
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+if (trustProxy !== undefined) app.set("trust proxy", trustProxy);
 // public papkasidagi fayllar (css, js, img) to'g'ridan-to'g'ri brauzerga beriladi.
 app.use(express.static(path.join(__dirname, `public`)));
 // /uploads/... yo'li orqali yuklangan rasmlar (members, products, pets) ochiq beriladi.
@@ -112,6 +118,18 @@ function parseClientUrls(value: string | undefined): string[] {
     .map((url) => url.trim().replace(/\/+$/, ""))
     .filter((url) => url.length > 0);
   return urls.length > 0 ? urls : ["http://localhost:3000"];
+}
+
+// TRUST_PROXY ni o'qiydi: berilmagan yoki bo'sh -> undefined (sozlama o'zgarmaydi), "0", "1", "2" ... -> son.
+// Boshqa qiymat ("true", "abc", "-1") -> xato: noto'g'ri sozlama jimgina e'tiborsiz qolmasligi uchun.
+function parseTrustProxy(value: string | undefined): number | undefined {
+  const text = (value ?? "").trim();
+  if (!text) return undefined;
+  if (!/^\d+$/.test(text))
+    throw new Error(
+      `TRUST_PROXY must be a non-negative integer (proxy hop count), got "${value}"`,
+    );
+  return Number(text);
 }
 
 // app server.ts da import qilinib listen qilinadi.
