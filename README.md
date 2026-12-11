@@ -242,7 +242,7 @@ npm run start:dev    # dev server with nodemon
 
 - Create the shop admin at `http://localhost:3003/admin/signup` (port = `PORT` in `.env`; only one shop account can exist).
 - `npm run jobs:run` runs both jobs once and prints the result; `npm run jobs:run -- cleanup` or `-- daily` runs one.
-- `npm run reset:test` lists test data that would be removed (dry run); `npm run reset:test -- --yes` removes it. Test users are recognised by nickname: `petA`, `petB`, `svc`, `bkA`, `bkB` or `pftest` (frontend tests) followed by digits. Real users, the real admin, products, services and groomers are not touched.
+- `npm run reset:test` lists test data that would be removed (dry run); `npm run reset:test -- --yes` removes it. Test users are recognised by nickname: `petA`, `petB`, `svc`, `bkA`, `bkB` or `pftest` (frontend tests) followed by digits. Add `--skip-prefix pftest` (repeatable or comma-separated) to keep users with that prefix, e.g. while frontend tests are running; an unknown prefix stops the script before anything is deleted. Real users, the real admin, products, services and groomers are not touched.
 
 Production build:
 
