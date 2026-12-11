@@ -165,7 +165,6 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/member/shop` | none | Shop (admin) public profile |
-| GET | `/member/restaurant` | none | **Deprecated** alias of `/member/shop` (same response); will be removed once the frontend has switched |
 | POST | `/member/signup` | none | Sign up, sets the auth cookie |
 | POST | `/member/login` | none | Log in, sets the auth cookie |
 | POST | `/member/logout` | user | Clear the auth cookie |

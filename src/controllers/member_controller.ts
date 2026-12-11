@@ -22,7 +22,7 @@ const memberService = new MemberService();
 const memberController: T = {};
 const authService = new AuthService();
 
-// GET /member/restaurant -> restoran ma'lumotini qaytaradi.
+// GET /member/shop -> do'kon (SHOP admin) ommaviy profilini qaytaradi.
 memberController.getRestaurant = async (req: Request, res: Response) => {
   try {
     console.log("getRestaurant");

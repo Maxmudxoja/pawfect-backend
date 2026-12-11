@@ -18,9 +18,6 @@ import notificationController from "./controllers/notification_controller";
 // GET /member/shop kelsa memberController.getRestaurant ishga tushadi: memberService orqali do'kon (SHOP admin)
 // ommaviy profilini bazadan oladi va JSON qaytaradi. Login kerak emas.
 router.get("/member/shop", memberController.getRestaurant);
-// DEPRECATED: GET /member/restaurant — /member/shop bilan aynan bir xil javob. Faqat eski frontend uchun qoldirilgan;
-// frontend /member/shop ga o'tgach alohida commit bilan o'chiriladi.
-router.get("/member/restaurant", memberController.getRestaurant);
 // POST /member/login kelsa memberController.login ishga tushadi: req.body dan nick/parolni oladi,
 // memberService.login tekshiradi, authService token yaratadi, uni "accessToken" cookie'ga yozadi va member + tokenni qaytaradi.
 router.post(`/member/login`, memberController.login);
