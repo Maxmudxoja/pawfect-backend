@@ -1,41 +1,64 @@
-<%- include('includes/header', { title: 'Login', css: ['login'], legacyBootstrap: true }) %>
+<%#
+  ADMIN LOGIN (GET /admin/login). POST /admin/login: xato bo'lsa server shu sahifani xato kodi bilan qayta ko'rsatadi
+  (toast + kiritilgan nick: form.memberNick), muvaffaqiyatda redirect. Bo'sh maydonlar auth.js da tekshiriladi.
+%>
+<% const values = locals.form || {}; %>
+<%- include('includes/header', { title: 'Log in', css: ['auth'], bodyClass: 'pf-auth-page' }) %>
 
-  <form class="login-container" action="/admin/login" METHOD="POST">
-    <div class="login-frame">
-      <div class="login-top">
-        <span>Enter</span>
-        <div>Go back <a href="/admin" style="color: #6440fb">Home</a></div>
-        <p>
-          Not registered yet?
-          <a href="/admin/signup" style="color: #6440fb">Signup</a>
-        </p>
+<div class="pf-auth">
+  <%- include('includes/auth-brand') %>
+
+  <main class="pf-auth-main" id="main">
+    <div class="pf-auth-card pf-reveal">
+      <div class="pf-auth-head">
+        <h1 class="pf-auth-title">Welcome back</h1>
+        <p class="pf-auth-sub">Log in to manage bookings, products and customers.</p>
       </div>
-      <div class="login-input-frame">
-        <div class="login-input-container">
-          <label>Restaurant *</label>
+
+      <form class="pf-auth-form" action="/admin/login" method="POST" novalidate data-loading-form data-auth-form="login">
+        <div class="pf-field">
+          <label class="pf-label" for="login-nick">Username</label>
           <input
-            type="text"
+            class="pf-input"
+            id="login-nick"
             name="memberNick"
-            class="member-nick"
-            placeholder="Username"
-            value=""
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            value="<%= values.memberNick || '' %>"
             required
+            data-required-message="Please enter your username."
           />
+          <p class="pf-field-error" aria-live="polite"></p>
         </div>
-        <div class="login-input-container">
-          <label>Password *</label>
-          <input
-            type="password"
-            name="memberPassword"
-            class="member-password"
-            placeholder="Password"
-            value=""
-            required
-          />
-        </div>
-      </div>
-      <button class="login-btn btn" name="login" type="submit">Login</button>
-    </div>
-  </form>
 
+        <div class="pf-field">
+          <label class="pf-label" for="login-password">Password</label>
+          <div class="pf-input-wrap">
+            <input
+              class="pf-input"
+              id="login-password"
+              name="memberPassword"
+              type="password"
+              autocomplete="current-password"
+              required
+              data-required-message="Please enter your password."
+            />
+            <button type="button" class="pf-input-action" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p class="pf-field-error" aria-live="polite"></p>
+        </div>
+
+        <button class="pf-btn pf-btn--primary pf-btn--block pf-auth-submit" type="submit"><span>Log in</span></button>
+      </form>
+
+      <p class="pf-auth-switch">New to Pawfect? <a href="/admin/signup">Create the shop account</a></p>
+    </div>
+  </main>
+</div>
+
+<script src="/js/auth.js"></script>
 <%- include('includes/footer') %>

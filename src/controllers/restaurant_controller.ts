@@ -20,9 +20,12 @@ const memberService = new MemberService();
 const restaurantController: T = {};
 
 // GET /admin -> "home" sahifasini render qiladi.
-restaurantController.goHome = (req: Request, res: Response) => {
+// Login qilingan SHOP bo'lsa — mahsulotlar sahifasiga (dashboard qo'shilguncha), aks holda kirish sahifasi.
+restaurantController.goHome = (req: AdminRequest, res: Response) => {
   try {
     console.log("Go Home");
+    if (req.session?.member?.memberType === MemberType.SHOP)
+      return res.redirect("/admin/product/all");
     res.render(`home`);
   } catch (err) {
     console.log("Error go home ", err);

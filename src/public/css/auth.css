@@ -1,0 +1,275 @@
+/* KIRISH SAHIFALARI (views/home.ejs — login qilinmagan /admin, login.ejs, signup.ejs).
+   Chapda brend paneli (includes/auth-brand), o'ngda forma kartochkasi. Tokenlar va komponentlar main.css da. */
+
+.pf-auth {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.9fr) minmax(0, 1.1fr);
+  min-height: 100vh;
+}
+
+/* ============ BREND PANELI ============ */
+.pf-auth-brand {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 56px 56px 64px;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(253, 227, 214, 0.9), transparent 42%),
+    radial-gradient(circle at 85% 88%, rgba(224, 122, 95, 0.16), transparent 46%),
+    var(--sidebar);
+  border-right: 1px solid var(--border);
+}
+.pf-auth-brand-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 420px;
+}
+.pf-auth-logo {
+  display: inline-flex;
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+.pf-auth-slogan {
+  margin-top: 40px;
+}
+.pf-auth-slogan-en {
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.pf-auth-slogan-ko {
+  margin-top: 12px;
+  font-size: 18px;
+  color: var(--primary-dark);
+  letter-spacing: -0.01em;
+}
+.pf-auth-points {
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  color: var(--text-muted);
+}
+.pf-auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pf-auth-points li::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='%23C8553D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Panja izlari: panel bo'ylab chap pastdan o'ng yuqoriga. Animatsiyasiz holatda xira ko'rinadi. */
+.pf-paw-trail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pf-paw-print {
+  position: absolute;
+  width: 34px;
+  height: 31px;
+  fill: var(--primary);
+  opacity: 0.12;
+  transform: translate(-50%, -50%) rotate(var(--rot, 30deg));
+}
+
+/* ============ FORMA TOMONI ============ */
+.pf-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+}
+.pf-auth-card {
+  width: 100%;
+  max-width: 420px;
+}
+.pf-auth-card--wide {
+  max-width: 600px;
+}
+.pf-auth-head {
+  margin-bottom: 28px;
+}
+.pf-auth-kicker {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pf-auth-title {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.pf-auth-sub {
+  margin-top: 10px;
+  color: var(--text-muted);
+}
+.pf-auth-form .pf-field {
+  margin-bottom: 18px;
+}
+.pf-auth-submit {
+  margin-top: 8px;
+  min-height: 50px;
+}
+.pf-auth-switch {
+  margin-top: 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.pf-auth-actions {
+  display: grid;
+  gap: 12px;
+}
+.pf-auth-actions .pf-btn {
+  min-height: 50px;
+}
+
+.pf-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.pf-form-grid-full {
+  grid-column: 1 / -1;
+}
+
+/* Rasm tanlash maydoni + preview. */
+.pf-upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 112px;
+  padding: 14px;
+  border: 1.5px dashed #dcc6b1;
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.pf-upload:hover {
+  border-color: var(--primary);
+  background: #fffaf7;
+}
+.pf-upload-input:focus-visible + .pf-upload {
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.pf-field.is-invalid .pf-upload {
+  border-color: var(--primary-dark);
+}
+.pf-upload-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.pf-upload-empty b {
+  color: var(--text);
+}
+.pf-upload-empty svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--primary-tint);
+  fill: none;
+  stroke: var(--primary-dark);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pf-upload-preview {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.pf-upload-change {
+  display: none;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+.pf-upload.has-image .pf-upload-empty {
+  display: none;
+}
+.pf-upload.has-image .pf-upload-change {
+  display: inline;
+}
+
+/* ============ MOSLASHUV ============ */
+@media (max-width: 960px) {
+  .pf-auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-auth-brand {
+    padding: 28px 24px 32px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .pf-auth-slogan {
+    margin-top: 20px;
+  }
+  .pf-auth-slogan-en {
+    font-size: 26px;
+  }
+  .pf-auth-slogan-ko {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .pf-auth-points {
+    display: none;
+  }
+  .pf-auth-main {
+    padding: 32px 20px 48px;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 560px) {
+  .pf-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-auth-title {
+    font-size: 26px;
+  }
+}
+
+/* ============ ANIMATSIYA: boshlang'ich holat (html.pf-anim — auth-brand ichidagi skript qo'yadi) ============ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Logo: avval faqat chiziq (fill yo'q), auth.js chizib chiqqach to'ldiradi. */
+  .pf-anim .pf-logo--draw .pf-logo-mark ellipse,
+  .pf-anim .pf-logo--draw .pf-logo-mark path {
+    fill-opacity: 0;
+    stroke: #c8553d;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .pf-anim .pf-logo--draw .pf-logo-word,
+  .pf-anim .pf-auth-slogan,
+  .pf-anim .pf-auth-points li,
+  .pf-anim .pf-reveal {
+    opacity: 0;
+  }
+  .pf-anim .pf-paw-print {
+    opacity: 0;
+  }
+}

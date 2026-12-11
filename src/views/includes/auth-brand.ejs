@@ -1,0 +1,44 @@
+<%#
+  KIRISH SAHIFALARI BREND PANELI (/admin login qilinmagan, /admin/login, /admin/signup) — chap tomon.
+  Logo chiziqlardan chizilib paydo bo'ladi, panja izlari panel bo'ylab yurib o'tadi (auth.js, anime.js).
+  Harakat kamaytirilgan bo'lsa (prefers-reduced-motion: reduce) hammasi darhol, animatsiyasiz ko'rinadi.
+%>
+<%
+  // Panja izlari: chap pastdan o'ng yuqoriga yuradigan yo'l (left %, top %, burilish gradusda), navbat bilan chap/o'ng oyoq.
+  const PAW_TRAIL = [
+    [8, 88, 28], [17, 80, 38], [22, 69, 30], [31, 62, 40], [36, 51, 32],
+    [45, 45, 42], [50, 34, 34], [59, 28, 44], [64, 17, 36], [73, 11, 46],
+  ];
+%>
+<script>
+  // Animatsiya bo'lsa elementlar boshlang'ich (yashirin) holatda chiziladi — sahifa ochilganda "miltillash" bo'lmasin.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("pf-anim");
+</script>
+<section class="pf-auth-brand" aria-label="Pawfect">
+  <div class="pf-paw-trail" aria-hidden="true">
+    <% PAW_TRAIL.forEach(function (step, i) { %>
+    <svg class="pf-paw-print" viewBox="0 0 120 110" style="left: <%= step[0] %>%; top: <%= step[1] %>%; --rot: <%= step[2] + (i % 2 ? 8 : -8) %>deg">
+      <ellipse cx="33" cy="42" rx="9" ry="12" transform="rotate(-22 33 42)" />
+      <ellipse cx="51" cy="27" rx="9" ry="12" transform="rotate(-6 51 27)" />
+      <ellipse cx="71" cy="27" rx="9" ry="12" transform="rotate(6 71 27)" />
+      <ellipse cx="89" cy="42" rx="9" ry="12" transform="rotate(22 89 42)" />
+      <path d="M61 99 C 28 78, 32 51, 49 53 C 55 54, 59 58, 61 63 C 63 58, 67 54, 73 53 C 90 51, 94 78, 61 99 Z" />
+    </svg>
+    <% }) %>
+  </div>
+
+  <div class="pf-auth-brand-inner">
+    <a class="pf-auth-logo" href="/admin" aria-label="Pawfect home">
+      <%- include('logo', { size: 56, draw: true }) %>
+    </a>
+    <div class="pf-auth-slogan">
+      <p class="pf-auth-slogan-en">Grooming, with love.</p>
+      <p class="pf-auth-slogan-ko" lang="ko">사랑으로 돌보는 미용</p>
+    </div>
+    <ul class="pf-auth-points">
+      <li>Daily grooming schedule</li>
+      <li>Pet cards and care notes</li>
+      <li>Shop products and customers</li>
+    </ul>
+  </div>
+</section>

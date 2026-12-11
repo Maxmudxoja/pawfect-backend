@@ -960,3 +960,7 @@ body.pf-no-scroll {
 .pf-sidebar-brand:hover {
   text-decoration: none;
 }
+.pf-input-action.is-on {
+  color: var(--primary-dark);
+  background: var(--primary-tint);
+}
