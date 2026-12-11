@@ -194,9 +194,9 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | GET | `/admin/product/all` | admin | Product list page (everything except `DELETE`; search, on-sale switch, delete, new-product panel) |
 | POST | `/admin/product/create` | admin | Create a product (multipart, 1–5 `productImages`). Returns JSON: 201 `{ data }` or `{ code, message }` |
 | POST | `/admin/product/:id` | admin | Update a product (e.g. `productStatus`: `PROCESS` / `PAUSE`, or `DELETE` to remove it). Returns JSON `{ data }` |
-| GET | `/admin/booking/schedule` | admin | Daily grooming schedule (`date`) |
+| GET | `/admin/booking/schedule` | admin | Daily grooming schedule (`date`, default today in KST); statuses change without a page reload |
 | POST | `/admin/booking/status` | admin | Change a booking status |
-| GET | `/admin/user/all` | admin | User list page |
+| GET | `/admin/user/all` | admin | User list page (newest first; search, `ACTIVE` / `BLOCK` switch) |
 | POST | `/admin/user/edit` | admin | Set a user's status (`ACTIVE` / `BLOCK`) |
 
 Uploads accept JPEG, PNG and WebP up to 5 MB and are served from `/uploads`.

@@ -1,52 +1,109 @@
-<%- include('includes/header', { title: 'Users', css: ['users'], legacyBootstrap: true }) %>
+<%#
+  ADMIN FOYDALANUVCHILAR (GET /admin/user/all). users — barcha USER'lar, yangisi tepada.
+  - Qidiruv: faqat sahifa ichida (nick yoki telefon), users.js.
+  - Switch: ACTIVE <-> BLOCK -> POST /admin/user/edit { _id, memberStatus } (JSON). Bloklashdan oldin tasdiqlash oynasi.
+  - DELETE (o'zini o'chirgan) user'ni admin o'zgartira olmaydi: switch o'chiq va bosib bo'lmaydi.
+  Rasm yo'q yoki yuklanmasa — bosh harfli doira (pf.avatarFallback).
+%>
+<%
+  const imagePath = (path) => (path ? "/" + String(path).replace(/^\/+/, "") : "");
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // Ro'yxatdan o'tgan sana KST bo'yicha ("Dec 11, 2026").
+  const joined = (value) => {
+    if (!value) return "—";
+    const kst = new Date(new Date(value).getTime() + 9 * 60 * 60 * 1000);
+    return `${MONTHS[kst.getUTCMonth()]} ${kst.getUTCDate()}, ${kst.getUTCFullYear()}`;
+  };
+  const activeCount = users.filter((u) => u.memberStatus === "ACTIVE").length;
+  const blockedCount = users.filter((u) => u.memberStatus === "BLOCK").length;
+%>
+<%- include('includes/header', { title: 'Users', css: ['users'], rise: true }) %>
 
 <div class="pf-app">
   <%- include('includes/sidebar', { active: 'users' }) %>
-  <main class="pf-main pf-main--legacy" id="main">
-  <div class="users-container">
-
-    <div class="users-frame">
-      <div class="board">
-        <div class="user-table">
-          <span class="header-name" style="margin-bottom: 30px"
-            >All Users List</span
-          >
-          <table class="table table-hover table-sm">
-            <thead class="thead-light">
-              <tr class="thead-light">
-                <th scope="col">No</th>
-                <th scope="col">Name</th>
-                <th scope="col">Phone</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-           
-
-            <% users.map(function(value, index) { %>
-            <tbody style="background: white">
-               <td><%= index+1 %></td>
-                <td><%= value.memberNick %></td>
-                <td><%= value.memberPhone %></td>
-                <td style="width: 13%">
-               <select class="spec-select member-status" id="<%= value._id%>">
-                <option value="ACTIVE" <%= value.memberStatus === 'ACTIVE' ? 'selected' : '' %>>ACTIVE</option>
-               <option value="BLOCK" <%= value.memberStatus === 'BLOCK' ? 'selected' : '' %>>BLOCK</option>
-               <%# DELETE ni admin tanlay olmaydi (server faqat ACTIVE / BLOCK qabul qiladi), faqat holat sifatida ko'rinadi %>
-               <option value="DELETE" disabled <%= value.memberStatus === 'DELETE' ? 'selected' : '' %>>DELETE</option>
-               </select>
-              </td>
-              </tbody>
-            <% }) %>
-            
-          </table>
+  <main class="pf-main" id="main">
+    <div class="pf-main-inner">
+      <header class="pf-page-head pf-rise">
+        <div>
+          <p class="pf-kicker">Customers</p>
+          <h1 class="pf-page-title">Users</h1>
+          <p class="pf-page-sub" data-user-summary>
+            <%= users.length %> <%= users.length === 1 ? "user" : "users" %>, <%= activeCount %> active, <%= blockedCount %> blocked
+          </p>
         </div>
-      </div>
-    </div>
-  </div>
+      </header>
 
+      <div class="pf-toolbar pf-rise">
+        <div class="pf-search">
+          <label class="pf-sr-only" for="user-search">Search users</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input class="pf-input" type="search" id="user-search" placeholder="Search by nickname or phone" autocomplete="off" data-search />
+        </div>
+        <p class="pf-toolbar-note" data-search-count aria-live="polite"></p>
+      </div>
+
+      <section class="pf-card pf-table-card pf-rise" aria-label="User list">
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">Phone</th>
+              <th scope="col" class="is-num">Points</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody data-user-rows>
+            <% users.forEach(function (user) {
+                 const image = imagePath(user.memberImage);
+                 const initial = String(user.memberNick || "?").trim().charAt(0).toUpperCase() || "?";
+                 const editable = user.memberStatus === "ACTIVE" || user.memberStatus === "BLOCK";
+                 const searchText = [user.memberNick, user.memberPhone].filter(Boolean).join(" ").toLowerCase(); %>
+            <tr data-user-id="<%= user._id %>" data-status="<%= user.memberStatus %>" data-search-text="<%= searchText %>">
+              <td>
+                <div class="pf-user">
+                  <span class="pf-avatar-wrap">
+                    <% if (image) { %>
+                    <img class="pf-avatar" src="<%= image %>" alt="" loading="lazy" onerror="pf.avatarFallback(this)" onload="if (this.naturalWidth < 8) pf.avatarFallback(this)" />
+                    <% } %>
+                    <span class="pf-avatar pf-avatar--initial" aria-hidden="true" <% if (image) { %>hidden<% } %>><%= initial %></span>
+                  </span>
+                  <span class="pf-user-nick"><%= user.memberNick %></span>
+                </div>
+              </td>
+              <td class="pf-user-phone"><%= user.memberPhone %></td>
+              <td class="is-num"><%= Number(user.memberPoints || 0).toLocaleString("en-US") %></td>
+              <td class="pf-user-joined"><%= joined(user.createdAt) %></td>
+              <td>
+                <div class="pf-status-cell">
+                  <button
+                    type="button"
+                    class="pf-switch"
+                    role="switch"
+                    aria-checked="<%= user.memberStatus === 'ACTIVE' %>"
+                    aria-label="Active: <%= user.memberNick %>"
+                    data-toggle-status
+                    <% if (!editable) { %>disabled title="Deleted accounts cannot be changed"<% } %>
+                  ></button>
+                  <%- include('includes/status-pill', { status: user.memberStatus }) %>
+                </div>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <div class="pf-table-empty" <% if (users.length) { %>hidden<% } %>>
+          <p class="pf-table-empty-title">No users yet</p>
+          <p class="pf-muted">Customers appear here after they sign up in the app.</p>
+        </div>
+        <div class="pf-table-empty" data-no-match hidden>
+          <p class="pf-table-empty-title">Nothing matches your search</p>
+          <p class="pf-muted">Try another nickname or phone number.</p>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 
-<script type="text/javascript" src="/js/users.js"></script>
-
+<script src="/js/users.js"></script>
 <%- include('includes/footer') %>

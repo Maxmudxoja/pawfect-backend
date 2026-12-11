@@ -246,10 +246,11 @@ class MemberService {
     return await this.memberModel.findById(member._id).lean<Member>().exec();
   }
 
-  // Admin panel uchun barcha USER turidagi memberlar ro'yxati.
+  // Admin panel uchun barcha USER turidagi memberlar ro'yxati (yangisi tepada).
   public async getUsers(): Promise<Member[]> {
     const result = await this.memberModel
       .find({ memberType: MemberType.USER })
+      .sort({ createdAt: -1 })
       .exec();
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);

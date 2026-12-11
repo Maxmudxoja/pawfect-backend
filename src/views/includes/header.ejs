@@ -5,7 +5,6 @@
     css            — sahifaning o'z CSS fayllari (/css/<nom>.css), main.css dan keyin ulanadi
     bodyClass      — <body> klassi
     rise           — true bo'lsa .pf-rise elementlari kirishda navbat bilan suzib chiqadi (ui.js, faqat harakat cheklanmaganda)
-    legacyBootstrap— true bo'lsa Bootstrap 4 CSS (faqat hali qayta chizilmagan sahifalar uchun, vaqtincha)
   Toast: res.locals.toast (?toast= kaliti, adminToast middleware) yoki render'da berilgan toast -> <body data-toast>,
   ui.js sahifa yuklanganda uni ko'rsatadi. Matn escape qilingan holda (EJS chiqarish tegi bilan) yoziladi.
 %>
@@ -30,20 +29,11 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <% if (locals.legacyBootstrap) { %>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
-      integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
-      crossorigin="anonymous"
-    />
-    <% } %>
     <link rel="stylesheet" type="text/css" href="/css/main.css" />
     <% pageCss.forEach(function (name) { %>
     <link rel="stylesheet" type="text/css" href="/css/<%= name %>.css" />
     <% }) %>
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
     <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
     <script src="/js/ui.js"></script>

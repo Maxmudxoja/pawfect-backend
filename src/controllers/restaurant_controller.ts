@@ -14,7 +14,7 @@ import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { parseLoginInput } from "../libs/utils/loginInput";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
-import { prefersHtml, withToast } from "../libs/utils/adminToast";
+import { prefersHtml, toastKeyOf, withToast } from "../libs/utils/adminToast";
 import BookingService from "../models/Booking.service";
 import ProductService from "../models/Product.service";
 import GroomerService from "../models/Groomer.service";
@@ -179,18 +179,18 @@ restaurantController.logout = async (req: AdminRequest, res: Response) => {
   }
 };
 
-// GET /admin/user/all -> barcha USER larni olib "users" sahifasiga { users } qilib beradi.
+// GET /admin/user/all -> barcha USER larni (yangisi tepada) olib "users" sahifasiga { users } qilib beradi.
+// Xato bo'lsa dashboard'ga xato toast bilan qaytariladi.
 restaurantController.getUsers = async (req: Request, res: Response) => {
   try {
     console.log("Get Users");
     const result = await memberService.getUsers();
-
-    console.log("result: ", result);
-
     res.render("users", { users: result });
   } catch (err) {
     console.log("Error Get Users ", err);
-    res.redirect(`/admin/login`);
+    const message =
+      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
+    res.redirect(withToast("/admin", toastKeyOf(message)));
   }
 };
 

@@ -101,7 +101,8 @@
   function confirmDialog(options) {
     const opts = options || {};
     const backdrop = document.getElementById("pf-confirm");
-    if (!backdrop) return Promise.resolve(window.confirm(opts.message || "Are you sure?"));
+    // Har sahifa footer orqali ui.ejs ni ulaydi; oyna topilmasa xavfli amal bajarilmaydi (brauzer confirm() ishlatilmaydi).
+    if (!backdrop) return Promise.resolve(false);
 
     const title = backdrop.querySelector("#pf-confirm-title");
     const text = backdrop.querySelector("#pf-confirm-text");
