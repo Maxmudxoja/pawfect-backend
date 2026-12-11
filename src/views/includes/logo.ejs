@@ -1,0 +1,22 @@
+<%#
+  PAWFECT LOGO: panja belgisi (inline SVG) + "Paw" "fect" so'z belgisi.
+  Ishlatish: include('includes/logo', { size: 40, wordmark: true, draw: false })
+    size     — belgining balandligi, px (default 36); so'z belgisi shunga mos o'lchamda.
+    wordmark — "Pawfect" yozuvi ko'rinsinmi (default true). false bo'lsa yozuv faqat ekran o'quvchilar uchun.
+    draw     — true bo'lsa .pf-logo--draw: auth.js logoni chiziqlardan chizib chiqaradi (anime.js strokeDashoffset).
+  Sichqoncha ustiga borganda .toe lar navbat bilan sakraydi (main.css, faqat prefers-reduced-motion: no-preference).
+%>
+<%
+  const logoSize = Number(locals.size) || 36;
+  const showWordmark = locals.wordmark !== false;
+%>
+<span class="pf-logo<%= locals.draw ? ' pf-logo--draw' : '' %>" style="--logo-size: <%= logoSize %>px">
+  <svg class="pf-logo-mark" viewBox="0 0 120 110" width="<%= Math.round(logoSize * 120 / 110) %>" height="<%= logoSize %>" aria-hidden="true" focusable="false">
+    <g class="toe"><ellipse cx="33" cy="42" rx="9" ry="12" fill="#E07A5F" transform="rotate(-22 33 42)"/></g>
+    <g class="toe"><ellipse cx="51" cy="27" rx="9" ry="12" fill="#E07A5F" transform="rotate(-6 51 27)"/></g>
+    <g class="toe"><ellipse cx="71" cy="27" rx="9" ry="12" fill="#E07A5F" transform="rotate(6 71 27)"/></g>
+    <g class="toe"><ellipse cx="89" cy="42" rx="9" ry="12" fill="#E07A5F" transform="rotate(22 89 42)"/></g>
+    <path class="pad" d="M61 99 C 28 78, 32 51, 49 53 C 55 54, 59 58, 61 63 C 63 58, 67 54, 73 53 C 90 51, 94 78, 61 99 Z" fill="#C8553D"/>
+  </svg>
+  <span class="pf-logo-word<%= showWordmark ? '' : ' pf-sr-only' %>"><span class="paw">Paw</span><span class="fect">fect</span></span>
+</span>

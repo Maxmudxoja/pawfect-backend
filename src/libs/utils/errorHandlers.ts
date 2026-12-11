@@ -1,28 +1,28 @@
 // OXIRGI MIDDLEWARE'LAR (app.ts da router'lardan KEYIN ulanadi):
 // notFoundHandler — hech bir route mos kelmasa 404; errorHandler — next(err) yoki body-parser xatolari.
 // Javobga hech qachon stack trace chiqmaydi: to'liq xato faqat server log'ida.
-// Admin (EJS) sahifalari uchun brauzer HTML kutadi -> alert + /admin ga qaytarish (admin sahifalardagi uslub);
+// Admin (EJS) sahifalari uchun brauzer HTML kutadi -> "error" EJS sahifasi (brend uslubida, status kodi saqlanadi);
 // qolgan hammasi (SPA API, admin axios so'rovlari) -> Errors formatidagi JSON: { code, message }.
 import { NextFunction, Request, Response } from "express";
 import Errors, { HttpCode, Message } from "../Errors";
+import { prefersHtml } from "./adminToast";
 
 // So'rov admin panelning HTML sahifasi uchunmi: /admin bilan boshlanadi va brauzer HTML'ni JSON'dan afzal ko'radi
 // (axios "application/json" ni birinchi yuboradi, shuning uchun admin JSON endpoint'lari JSON oladi).
 function wantsAdminHtml(req: Request): boolean {
-  return (
-    req.originalUrl.startsWith("/admin") &&
-    req.accepts(["html", "json"]) === "html"
-  );
+  return req.originalUrl.startsWith("/admin") && prefersHtml(req);
 }
 
-// Javob yuboradi: admin sahifasi bo'lsa alert'li HTML, aks holda JSON. Status har doim xato kodi.
+// Javob yuboradi: admin sahifasi bo'lsa "error" sahifasi, aks holda JSON. Status har doim xato kodi.
+// Sahifani render qilishning o'zi xato bersa — oddiy matn (xato ushlagich ichida yana xato chiqmasligi uchun).
 function sendError(req: Request, res: Response, code: HttpCode, message: string) {
   if (wantsAdminHtml(req)) {
-    res
-      .status(code)
-      .send(
-        ` <script> alert("${message}"); window.location.replace("/admin")</script>`,
-      );
+    res.render("error", { code, message }, (renderErr, html) => {
+      if (renderErr) {
+        console.error("Error page render failed", renderErr);
+        res.status(code).type("text/plain").send(message);
+      } else res.status(code).send(html);
+    });
   } else {
     res.status(code).json({ code, message });
   }

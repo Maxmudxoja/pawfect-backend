@@ -1,0 +1,22 @@
+<%#
+  UMUMIY UI: toast'lar joyi va tasdiqlash oynasi (brauzerning confirm() o'rniga). ui.js boshqaradi:
+  pf.toast("Saved") / pf.toast("Xato", "error") va  await pf.confirm({ title, message, confirmText, danger }).
+%>
+<div class="pf-toasts" id="pf-toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<div class="pf-dialog-backdrop" id="pf-confirm" hidden>
+  <div
+    class="pf-dialog pf-dialog--sm"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="pf-confirm-title"
+    aria-describedby="pf-confirm-text"
+  >
+    <h2 class="pf-dialog-title" id="pf-confirm-title">Are you sure?</h2>
+    <p class="pf-dialog-text" id="pf-confirm-text"></p>
+    <div class="pf-dialog-actions">
+      <button type="button" class="pf-btn pf-btn--ghost" data-confirm-cancel>Cancel</button>
+      <button type="button" class="pf-btn pf-btn--primary" data-confirm-ok>Confirm</button>
+    </div>
+  </div>
+</div>

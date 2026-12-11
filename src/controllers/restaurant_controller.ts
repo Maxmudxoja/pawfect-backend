@@ -1,5 +1,6 @@
 // RESTAURANT CONTROLLER (Admin / BSSR): EJS sahifalarni render qiladi, session orqali admin auth'ni boshqaradi.
-// Xato bo'lsa ko'pincha JSON emas, <script>alert(...)</script> yoki redirect qaytaradi.
+// Xato bo'lsa: sahifa xato toast bilan qayta render qilinadi yoki ?toast= kaliti bilan redirect (alert() ishlatilmaydi);
+// axios so'rovlari JSON oladi.
 import { NextFunction, Request, Response } from "express";
 import { T } from "../libs/types/common";
 import MemberService from "../models/Member.service";
@@ -13,6 +14,7 @@ import { MemberStatus, MemberType } from "../libs/enums/member_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { parseLoginInput } from "../libs/utils/loginInput";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
+import { prefersHtml, withToast } from "../libs/utils/adminToast";
 
 const memberService = new MemberService();
 const restaurantController: T = {};
@@ -84,12 +86,18 @@ restaurantController.processSignup = async (
   } catch (err) {
     console.log("Error processing sign up ", err);
     removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
-    // Faqat o'zimizning Errors xabarlari ko'rsatiladi (mongoose / ichki xato matni foydalanuvchiga chiqmaydi).
-    const message =
-      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-    res.send(
-      ` <script> alert("${message}"); window.location.replace("/admin/signup")</script>`,
-    );
+    // Signup sahifasi xato kodi bilan (masalan 409 SHOP_ALREADY_EXISTS) qayta ko'rsatiladi: xato toast'da,
+    // nick / telefon / manzil saqlanadi (parol va rasm emas). Faqat o'zimizning Errors xabarlari (ichki xato matni chiqmaydi).
+    const error = err instanceof Errors ? err : Errors.standard;
+    const body = req.body ?? {};
+    res.status(error.code).render("signup", {
+      toast: { type: "error", message: error.message },
+      form: {
+        memberNick: formText(body.memberNick),
+        memberPhone: formText(body.memberPhone),
+        memberAddress: formText(body.memberAddress),
+      },
+    });
   }
 };
 
@@ -111,24 +119,23 @@ restaurantController.processLogin = async (
     });
   } catch (err) {
     console.log("Error processing login ", err);
-    // Javob baribir alert'li HTML (brauzer uni ko'rsatadi), lekin HTTP status xato kodini bildiradi (masalan 400).
-    // Faqat o'zimizning Errors xabarlari ko'rsatiladi, ichki xato matni chiqmaydi.
+    // Login sahifasi xato kodi bilan (masalan 404, 401) qayta ko'rsatiladi: xato toast'da, kiritilgan nick saqlanadi (parol emas).
+    // Faqat o'zimizning Errors xabarlari ko'rsatiladi, ichki xato matni chiqmaydi. Session yaratilmaydi.
     const error = err instanceof Errors ? err : Errors.standard;
-    res
-      .status(error.code)
-      .send(
-        ` <script> alert("${error.message}"); window.location.replace("/admin/login")</script>`,
-      );
+    res.status(error.code).render("login", {
+      toast: { type: "error", message: error.message },
+      form: { memberNick: formText(req.body?.memberNick) },
+    });
   }
 };
 
-// GET /admin/logout -> session.destroy bilan sessionni o'chiradi va /admin ga qaytaradi.
+// GET /admin/logout -> session.destroy bilan sessionni o'chiradi va /admin ga "Signed out" toast bilan qaytaradi.
 restaurantController.logout = async (req: AdminRequest, res: Response) => {
   try {
     console.log("Process Logout");
 
     req.session.destroy(function () {
-      res.redirect(`/admin`);
+      res.redirect(withToast("/admin", "SIGNED_OUT"));
     });
   } catch (err) {
     console.log("Error processing logout ", err);
@@ -185,16 +192,20 @@ restaurantController.checkAuthsession = async (
     console.log("Check Auth Session");
 
     if (req.session?.member)
-      res.send(` <script> alert("${req.session.member.memberNick}")</script>`);
-    else res.send(` <script> alert("${Message.NOT_AUTHENTICATED}")</script>`);
+      res.status(HttpCode.OK).json({ memberNick: req.session.member.memberNick });
+    else
+      res
+        .status(HttpCode.UNAUTHORIZED)
+        .json({ code: HttpCode.UNAUTHORIZED, message: Message.NOT_AUTHENTICATED });
   } catch (err) {
-    console.log("Error processing login ", err);
-    res.send(err);
+    console.log("Error check auth session ", err);
+    res.status(Errors.standard.code).json(Errors.standard);
   }
 };
 
-// MIDDLEWARE: session'dagi member RESTAURANT turida bo'lsa req.member ga yozib next() qiladi,
-// aks holda alert chiqarib /admin/login ga yuboradi (keyingi handler ishlamaydi).
+// MIDDLEWARE: session'dagi member SHOP turida bo'lsa req.member ga yozib next() qiladi (keyingi handler ishlaydi).
+// Aks holda: brauzer sahifasi (HTML) -> /admin/login ga "You are not logged in" toast bilan redirect;
+// axios / JSON so'rov -> 401 JSON (sahifadagi JS toast ko'rsatib login sahifasiga yuboradi).
 restaurantController.verifyRestaurant = (
   req: AdminRequest,
   res: Response,
@@ -205,11 +216,12 @@ restaurantController.verifyRestaurant = (
   if (req.session?.member?.memberType === MemberType.SHOP) {
     req.member = req.session.member;
     next();
+  } else if (prefersHtml(req)) {
+    res.redirect(withToast("/admin/login", "NOT_AUTHENTICATED"));
   } else {
-    const message = Message.NOT_AUTHENTICATED;
-    res.send(
-      ` <script> alert("${message}"); window.location.replace('/admin/login'); </script>`,
-    );
+    res
+      .status(HttpCode.UNAUTHORIZED)
+      .json({ code: HttpCode.UNAUTHORIZED, message: Message.NOT_AUTHENTICATED });
   }
 };
 
@@ -217,6 +229,11 @@ restaurantController.verifyRestaurant = (
 // keyin mongoose required tekshiruvi 400 qaytaradi.
 function trimText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+// Xatodan keyin formaga qaytariladigan qiymat: faqat satr, bo'shliqsiz, 100 belgigacha (EJS <%= %> uni escape qiladi).
+function formText(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, 100) : "";
 }
 
 export default restaurantController;

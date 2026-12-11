@@ -1,9 +1,10 @@
-<%- include('includes/header') %>
+<%- include('includes/header', { title: 'Home', css: ['home'], legacyBootstrap: true }) %>
 
-<link rel="stylesheet" type="text/css" href="/css/home.css" />
-<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.js"></script>
-
-<body>
+<% if (member) { %>
+<div class="pf-app">
+  <%- include('includes/sidebar', { active: 'dashboard' }) %>
+  <main class="pf-main pf-main--legacy" id="main">
+<% } %>
   <div class="home-container">
     <% if(!member) { %>
     <div class="navigation-menu">
@@ -19,8 +20,6 @@
         </li>
       </ul>
     </div>
-    <% } else { %>
-    <%- include('includes/nav', { active: 'home' }) %>
     <% } %>
 
     <div class="animation-frame">
@@ -109,8 +108,11 @@
     </div>
   </div>
 
-  <script type="text/javascript" src="/js/home.js">
-    </script>
-</body>
+<% if (member) { %>
+  </main>
+</div>
+<% } %>
+
+<script type="text/javascript" src="/js/home.js"></script>
 
 <%- include('includes/footer') %>

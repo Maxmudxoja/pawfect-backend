@@ -1,8 +1,5 @@
-<%- include('includes/header') %>
+<%- include('includes/header', { title: 'Login', css: ['login'], legacyBootstrap: true }) %>
 
-<link rel="stylesheet" type="text/css" href="/css/login.css" />
-
-<body>
   <form class="login-container" action="/admin/login" METHOD="POST">
     <div class="login-frame">
       <div class="login-top">
@@ -40,6 +37,5 @@
       <button class="login-btn btn" name="login" type="submit">Login</button>
     </div>
   </form>
-</body>
 
 <%- include('includes/footer') %>

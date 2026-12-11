@@ -1,10 +1,9 @@
-<%- include('includes/header') %>
+<%- include('includes/header', { title: 'Products', css: ['products'], legacyBootstrap: true }) %>
 
-<link rel="stylesheet" type="text/css" href="/css/products.css" />
-
-<body>
+<div class="pf-app">
+  <%- include('includes/sidebar', { active: 'products' }) %>
+  <main class="pf-main pf-main--legacy" id="main">
   <div class="products-container">
-    <%- include('includes/nav', { active: 'products' }) %>
 
     <div class="restaurant-menu-frame">
       <div class="board">
@@ -227,7 +226,9 @@
     </div>
   </div>
 
-  <script type="text/javascript" src="/js/products.js"></script>
-</body>
+  </main>
+</div>
+
+<script type="text/javascript" src="/js/products.js"></script>
 
 <%- include('includes/footer') %>

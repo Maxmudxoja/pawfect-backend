@@ -2,6 +2,7 @@
 import { Request, Response } from "express";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { removeUploadedFiles } from "../libs/utils/removeUploadedFiles";
+import { toastKeyOf, withToast } from "../libs/utils/adminToast";
 import { T } from "../libs/types/common";
 import ProductService from "../models/Product.service";
 import {
@@ -100,14 +101,16 @@ productController.getAllProducts = async (req: Request, res: Response) => {
     res.render("products", { products: data });
   } catch (err) {
     console.log("Error get all products ", err);
-    if (err instanceof Errors) res.status(err.code).json(err);
-    else res.status(Errors.standard.code).json(Errors.standard);
+    // Sahifa ochilmadi -> dashboard'ga xato toast bilan qaytariladi.
+    const message =
+      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
+    res.redirect(withToast("/admin", toastKeyOf(message)));
   }
 };
 
 // POST /admin/product/create -> rasm bo'lmasa xato. Body WHITELIST qilinadi (pickProductInput): faqat ruxsat etilgan maydonlar,
 // narx va soni butun son >= 0, enum'lar tekshiriladi. multer'dan kelgan req.files yo'llari productImages ga yoziladi
-// (\\ ni / ga almashtiradi - Windows yo'llari uchun), mahsulot yaratadi va alert bilan product/all ga qaytaradi.
+// (\\ ni / ga almashtiradi - Windows yo'llari uchun), mahsulot yaratadi va "Product created" toast bilan product/all ga redirect qiladi (xatoda — xato toast bilan).
 productController.createNewProduct = async (
   req: AdminRequest,
   res: Response,
@@ -124,18 +127,15 @@ productController.createNewProduct = async (
     });
 
     await productService.createNewProduct(data);
-    res.send(
-      ` <script> alert("Sucessfully creation !"); window.location.replace("/admin/product/all")</script>`,
-    );
+    res.redirect(withToast("/admin/product/all", "PRODUCT_CREATED"));
   } catch (err) {
     console.log("Error create new product ", err);
     removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
 
+    // Xato toast bilan mahsulotlar sahifasiga qaytariladi (faqat o'zimizning Errors xabarlari).
     const message =
       err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-    res.send(
-      ` <script> alert("${message}"); window.location.replace("/admin/product/all")</script>`,
-    );
+    res.redirect(withToast("/admin/product/all", toastKeyOf(message)));
   }
 };
 

@@ -6,6 +6,7 @@ import { T } from "../libs/types/common";
 import BookingService from "../models/Booking.service";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
 import { isValidDateString, todayKst } from "../libs/utils/kst";
+import { toastKeyOf, withToast } from "../libs/utils/adminToast";
 import {
   parseEnumQuery,
   parsePositiveIntQuery,
@@ -125,7 +126,7 @@ bookingController.cancelBooking = async (
 /**SSR*/
 
 // GET /admin/booking/schedule?date=YYYY-MM-DD -> kunlik grooming jadvali ("schedule" EJS sahifasi).
-// date berilmasa yoki noto'g'ri bo'lsa — bugun (Koreya vaqti). Xato bo'lsa alert bilan /admin ga qaytaradi.
+// date berilmasa yoki noto'g'ri bo'lsa — bugun (Koreya vaqti). Xato bo'lsa xato toast bilan /admin ga redirect.
 bookingController.getSchedule = async (req: AdminRequest, res: Response) => {
   try {
     console.log("getSchedule");
@@ -142,9 +143,7 @@ bookingController.getSchedule = async (req: AdminRequest, res: Response) => {
     console.log("Error getSchedule ", err);
     const message =
       err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-    res.send(
-      ` <script> alert("${message}"); window.location.replace("/admin")</script>`,
-    );
+    res.redirect(withToast("/admin", toastKeyOf(message)));
   }
 };
 
