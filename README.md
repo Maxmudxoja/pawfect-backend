@@ -278,7 +278,7 @@ src/
 ├── models/              # services (business logic)
 ├── schema/              # Mongoose schemas and indexes
 ├── jobs/                # cron jobs: bookingCleanup, dailyReminders, runner
-├── scripts/             # runJobs, resetTestData, copyAssets (build)
+├── scripts/             # seedDemo + demoData, resetTestData, runJobs, copyAssets (build)
 ├── libs/
 │   ├── enums/           # statuses, transitions, constants
 │   ├── types/           # TypeScript types
@@ -287,7 +287,10 @@ src/
 │   └── Errors.ts
 ├── views/               # EJS admin pages
 └── public/              # admin CSS, JS, images
+assets/demo/             # demo product, pet and avatar photos (WebP) used by seed:demo
 docs/ER_MODEL.md         # data model, indexes, booking/order/job flows
+docs/CREDITS.md          # photographers and Unsplash links for the demo photos
+docs/screenshots/        # admin panel screenshots
 ```
 
 ## Production notes
@@ -299,7 +302,6 @@ docs/ER_MODEL.md         # data model, indexes, booking/order/job flows
 ## Roadmap
 
 - `pawfect-react` frontend (React SPA)
-- Admin panel redesign
 - Toss Payments integration
 - Multilingual support
 
