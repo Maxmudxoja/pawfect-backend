@@ -6,7 +6,7 @@
   "scripts": {
     "start": "ts-node src/server.ts",
     "start:dev": "nodemon --exec ts-node src/server.ts",
-    "build": "tsc && node extra.js",
+    "build": "tsc && node dist/scripts/copyAssets.js",
     "start:prod": "node dist/server.js",
     "train": "nodemon --exec ts-node src/train.ts",
     "seed": "ts-node src/seed.ts",
