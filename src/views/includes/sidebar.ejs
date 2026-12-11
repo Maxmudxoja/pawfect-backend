@@ -1,0 +1,84 @@
+<%#
+  ADMIN SIDEBAR (login qilingan barcha sahifalarda). Ishlatish:
+    <div class="pf-app">
+      include('includes/sidebar', { active: 'products' })   — active: dashboard | grooming | products | users
+      <main class="pf-main" id="main"> ... </main>
+    </div>
+  Pastda do'kon nomi + admin rasmi (res.locals.member — session'dagi SHOP) va Logout (ui.js tasdiqlash oynasini ochadi).
+  ≤1024px: faqat ikonkalar; ≤768px: yuqorida panel + hamburger (ui.js .pf-sidebar.is-open ni almashtiradi).
+%>
+<%
+  const NAV_ITEMS = [
+    { key: "dashboard", label: "Dashboard", href: "/admin",
+      icon: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>' },
+    { key: "grooming", label: "Grooming", href: "/admin/booking/schedule",
+      icon: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>' },
+    { key: "products", label: "Products", href: "/admin/product/all",
+      icon: '<path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>' },
+    { key: "users", label: "Users", href: "/admin/user/all",
+      icon: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 14.8c1.5.8 2.6 2.4 3 4.7"/>' },
+  ];
+  const shop = locals.member || {};
+  const shopImage = shop.memberImage ? "/" + String(shop.memberImage).replace(/^\/+/, "") : "";
+  // Rasm yo'q, yuklanmasa yoki juda kichik bo'lsa (ui.js pf.avatarFallback) — bosh harfli doira.
+  const shopInitial = String(shop.memberNick || "P").trim().charAt(0).toUpperCase() || "P";
+%>
+<a class="pf-skip-link" href="#main">Skip to content</a>
+<aside class="pf-sidebar" id="pf-sidebar" aria-label="Admin navigation">
+  <div class="pf-sidebar-top">
+    <a class="pf-sidebar-brand" href="/admin" aria-label="Pawfect dashboard">
+      <%- include('logo', { size: 34, wordmark: true }) %>
+    </a>
+    <button
+      type="button"
+      class="pf-sidebar-toggle"
+      aria-controls="pf-sidebar-panel"
+      aria-expanded="false"
+      aria-label="Open menu"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+    </button>
+  </div>
+
+  <div class="pf-sidebar-panel" id="pf-sidebar-panel">
+    <nav class="pf-nav">
+      <ul>
+        <% NAV_ITEMS.forEach(function (item) { const isActive = locals.active === item.key; %>
+        <li>
+          <a
+            class="pf-nav-link<%= isActive ? ' is-active' : '' %>"
+            href="<%= item.href %>"
+            title="<%= item.label %>"
+            <% if (isActive) { %>aria-current="page"<% } %>
+          >
+            <svg class="pf-nav-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><%- item.icon %></svg>
+            <span class="pf-nav-label"><%= item.label %></span>
+          </a>
+        </li>
+        <% }) %>
+      </ul>
+    </nav>
+
+    <div class="pf-sidebar-footer">
+      <div class="pf-shop" title="<%= shop.memberNick || '' %>">
+        <span class="pf-avatar-wrap">
+          <% if (shopImage) { %>
+          <img class="pf-avatar" src="<%= shopImage %>" alt="" width="40" height="40"
+            onerror="pf.avatarFallback(this)" onload="if (this.naturalWidth < 8) pf.avatarFallback(this)" />
+          <% } %>
+          <span class="pf-avatar pf-avatar--initial" aria-hidden="true"<%= shopImage ? " hidden" : "" %>><%= shopInitial %></span>
+        </span>
+        <div class="pf-shop-text">
+          <span class="pf-shop-name"><%= shop.memberNick || 'Shop' %></span>
+          <span class="pf-shop-role">Shop admin</span>
+        </div>
+      </div>
+      <a class="pf-nav-link pf-logout" href="/admin/logout" data-logout title="Logout">
+        <svg class="pf-nav-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 16l-4-4 4-4M6 12h10" />
+        </svg>
+        <span class="pf-nav-label">Logout</span>
+      </a>
+    </div>
+  </div>
+</aside>

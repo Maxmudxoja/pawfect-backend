@@ -1,0 +1,142 @@
+<%#
+  ADMIN DASHBOARD (GET /admin, login qilingan SHOP). Faqat o'qish: ma'lumot restaurantController.goHome dan keladi.
+    summary      — bugungi (KST) yig'ma: todayBookings, inProgress, done, expectedRevenue, byGroomer
+    nextBookings — hozirdan keyingi eng yaqin BOOKED bronlar (bugun bo'lmasa sanasi ham yoziladi)
+    lowStock     — productLeftCount <= lowStockThreshold bo'lgan mahsulotlar (PAUSE ham, DELETE emas)
+    groomers     — bugun ishlaydigan ACTIVE groomerlar
+  Raqamlar data-count bilan: dashboard.js ularni 0 dan sanab chiqadi (harakat cheklangan bo'lsa darhol yakuniy son).
+%>
+<%
+  const won = (value) => Number(value || 0).toLocaleString("en-US") + "원";
+  const SIZE_LABELS = { SMALL: "Small", MEDIUM: "Medium", LARGE: "Large" };
+  const SPECIES_LABELS = { DOG: "Dog", CAT: "Cat" };
+  const shortDate = (date) => {
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const [, month, day] = String(date).split("-").map(Number);
+    return `${MONTHS[month - 1]} ${day}`;
+  };
+  const imagePath = (path) => (path ? "/" + String(path).replace(/^\/+/, "") : "");
+  const STATS = [
+    { key: "today", label: "Today's bookings", value: summary.todayBookings, hint: "Booked, in progress and done" },
+    { key: "progress", label: "In progress", value: summary.inProgress, hint: "Checked in right now" },
+    { key: "done", label: "Done", value: summary.done, hint: "Finished today" },
+    { key: "revenue", label: "Expected revenue", value: summary.expectedRevenue, hint: "Today's active bookings", won: true },
+  ];
+%>
+<%- include('includes/header', { title: 'Dashboard', css: ['dashboard'], rise: true }) %>
+
+<div class="pf-app">
+  <%- include('includes/sidebar', { active: 'dashboard' }) %>
+  <main class="pf-main" id="main">
+    <div class="pf-main-inner">
+      <header class="pf-page-head pf-rise">
+        <div>
+          <p class="pf-kicker"><%= dateLabel %></p>
+          <h1 class="pf-page-title"><%= greeting %>, <%= member.memberNick %></h1>
+          <p class="pf-page-sub">Here is how the salon looks today.</p>
+        </div>
+        <div class="pf-page-actions">
+          <a class="pf-btn pf-btn--primary" href="/admin/booking/schedule"><span>Open grooming schedule</span></a>
+        </div>
+      </header>
+
+      <section class="pf-dash-stats" aria-label="Today at a glance">
+        <% STATS.forEach(function (stat) { %>
+        <article class="pf-card pf-stat pf-stat--<%= stat.key %> pf-rise">
+          <p class="pf-stat-label"><%= stat.label %></p>
+          <p class="pf-stat-value">
+            <span data-count="<%= stat.value %>" <% if (stat.won) { %>data-won<% } %>><%= stat.won ? won(stat.value) : stat.value %></span>
+          </p>
+          <p class="pf-stat-hint"><%= stat.hint %></p>
+        </article>
+        <% }) %>
+      </section>
+
+      <div class="pf-dash-grid">
+        <section class="pf-card pf-panel pf-rise" aria-labelledby="next-title">
+          <div class="pf-panel-head">
+            <h2 class="pf-panel-title" id="next-title">Next up</h2>
+            <a class="pf-panel-link" href="/admin/booking/schedule">See schedule</a>
+          </div>
+          <% if (nextBookings.length) { %>
+          <ol class="pf-next">
+            <% nextBookings.forEach(function (booking) { %>
+            <li class="pf-next-item">
+              <div class="pf-next-time">
+                <span class="pf-next-clock"><%= booking.time %></span>
+                <span class="pf-next-day"><%= booking.isToday ? "Today" : shortDate(booking.date) %></span>
+              </div>
+              <div class="pf-next-body">
+                <p class="pf-next-pet">
+                  <%= booking.petName %>
+                  <span class="pf-tag"><%= SPECIES_LABELS[booking.petSpecies] || booking.petSpecies %> · <%= SIZE_LABELS[booking.petSize] || booking.petSize %></span>
+                </p>
+                <p class="pf-next-meta"><%= booking.serviceName %> with <%= booking.groomerName %></p>
+              </div>
+              <%- include('includes/status-pill', { status: 'BOOKED' }) %>
+            </li>
+            <% }) %>
+          </ol>
+          <% } else { %>
+          <p class="pf-empty">No upcoming bookings. Enjoy the quiet.</p>
+          <% } %>
+        </section>
+
+        <section class="pf-card pf-panel pf-rise" aria-labelledby="groomers-title">
+          <div class="pf-panel-head">
+            <h2 class="pf-panel-title" id="groomers-title">Groomers today</h2>
+          </div>
+          <% if (groomers.length) { %>
+          <ul class="pf-groomers">
+            <% groomers.forEach(function (groomer) { const count = summary.byGroomer[String(groomer._id)] || 0; %>
+            <li class="pf-groomer">
+              <span class="pf-avatar-wrap">
+                <% if (groomer.groomerImage) { %>
+                <img class="pf-avatar" src="<%= imagePath(groomer.groomerImage) %>" alt="" onerror="pf.avatarFallback(this)" />
+                <% } %>
+                <span class="pf-avatar pf-avatar--initial" aria-hidden="true" <% if (groomer.groomerImage) { %>hidden<% } %>><%= String(groomer.groomerName || "?").charAt(0).toUpperCase() %></span>
+              </span>
+              <div class="pf-groomer-text">
+                <p class="pf-groomer-name"><%= groomer.groomerName %></p>
+                <p class="pf-groomer-hours"><%= groomer.workStart %>–<%= groomer.workEnd %></p>
+              </div>
+              <span class="pf-groomer-count"><%= count %> <%= count === 1 ? "booking" : "bookings" %></span>
+            </li>
+            <% }) %>
+          </ul>
+          <% } else { %>
+          <p class="pf-empty">Nobody is scheduled to work today.</p>
+          <% } %>
+        </section>
+
+        <section class="pf-card pf-panel pf-panel--wide pf-rise" aria-labelledby="stock-title">
+          <div class="pf-panel-head">
+            <h2 class="pf-panel-title" id="stock-title">Low stock</h2>
+            <a class="pf-panel-link" href="/admin/product/all">Manage products</a>
+          </div>
+          <% if (lowStock.length) { %>
+          <ul class="pf-stock">
+            <% lowStock.forEach(function (product) { %>
+            <li class="pf-stock-item">
+              <div class="pf-stock-text">
+                <p class="pf-stock-name"><%= product.productName %></p>
+                <p class="pf-stock-meta"><%= product.productBrand || "No brand" %> · <%= won(product.productPrice) %></p>
+              </div>
+              <span class="pf-stock-left <%= product.productLeftCount === 0 ? 'is-out' : '' %>">
+                <%= product.productLeftCount === 0 ? "Out of stock" : product.productLeftCount + " left" %>
+              </span>
+              <%- include('includes/status-pill', { status: product.productStatus }) %>
+            </li>
+            <% }) %>
+          </ul>
+          <% } else { %>
+          <p class="pf-empty">Every product has more than <%= lowStockThreshold %> in stock.</p>
+          <% } %>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/dashboard.js"></script>
+<%- include('includes/footer') %>

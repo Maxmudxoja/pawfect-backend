@@ -1,0 +1,20 @@
+<%#
+  ADMIN XATO SAHIFASI (errorHandlers.ts): mavjud bo'lmagan admin sahifa (404), juda katta fayl (413), ruxsat etilmagan rasm turi
+  va boshqa kutilmagan xatolar. Status kodi saqlanadi; stack trace hech qachon ko'rsatilmaydi (faqat server log'ida).
+%>
+<%- include('includes/header', { title: 'Error', bodyClass: 'pf-page-center' }) %>
+
+<main class="pf-error" id="main">
+  <a href="/admin" class="pf-error-logo" aria-label="Pawfect home"><%- include('includes/logo', { size: 44 }) %></a>
+  <div class="pf-card pf-error-card">
+    <p class="pf-error-code"><%= code %></p>
+    <h1 class="pf-error-title"><%= code === 404 ? 'We could not find that page' : 'Something did not go as planned' %></h1>
+    <p class="pf-error-text"><%= message %></p>
+    <div class="pf-error-actions">
+      <a class="pf-btn pf-btn--primary" href="/admin">Back to dashboard</a>
+      <button type="button" class="pf-btn pf-btn--ghost" onclick="history.back()">Go back</button>
+    </div>
+  </div>
+</main>
+
+<%- include('includes/footer') %>

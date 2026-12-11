@@ -1,0 +1,224 @@
+/* ADMIN DASHBOARD (views/dashboard.ejs). Ranglar va asosiy komponentlar main.css dan. */
+
+/* ---- Statistika kartochkalari ---- */
+.pf-dash-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.pf-stat {
+  position: relative;
+  padding: 20px 22px;
+  overflow: hidden;
+}
+.pf-stat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--primary);
+}
+.pf-stat--progress::after {
+  background: #e8b931;
+}
+.pf-stat--done::after {
+  background: #6fa86a;
+}
+.pf-stat--revenue::after {
+  background: var(--primary-dark);
+}
+.pf-stat-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.pf-stat-value {
+  margin-top: 8px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pf-stat-hint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---- Panellar ---- */
+.pf-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.pf-panel {
+  padding: 22px 24px;
+}
+.pf-panel--wide {
+  grid-column: 1 / -1;
+}
+.pf-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pf-panel-title {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.pf-panel-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.pf-panel-link:hover {
+  text-decoration: underline;
+}
+.pf-panel-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.pf-empty {
+  padding: 18px 0 6px;
+  color: var(--text-muted);
+}
+.pf-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sidebar);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  vertical-align: 2px;
+}
+
+/* Next up */
+.pf-next {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pf-next-item,
+.pf-groomer,
+.pf-stock-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.pf-next-item:first-child,
+.pf-groomer:first-child,
+.pf-stock-item:first-child {
+  border-top: 0;
+}
+.pf-next-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--booked-bg);
+  color: var(--booked-fg);
+}
+.pf-next-clock {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pf-next-day {
+  font-size: 12px;
+}
+.pf-next-body {
+  flex: 1;
+  min-width: 0;
+}
+.pf-next-pet {
+  font-weight: 600;
+}
+.pf-next-meta,
+.pf-groomer-hours,
+.pf-stock-meta {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* Groomers */
+.pf-groomers,
+.pf-stock {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pf-groomer-text,
+.pf-stock-text {
+  flex: 1;
+  min-width: 0;
+}
+.pf-groomer-name,
+.pf-stock-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-groomer-count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Low stock */
+.pf-stock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+.pf-stock-item:nth-child(2) {
+  border-top: 0;
+}
+.pf-stock-left {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.pf-stock-left.is-out {
+  color: #8f2f1d;
+}
+
+@media (max-width: 1100px) {
+  .pf-dash-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .pf-dash-grid,
+  .pf-stock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-stock-item:nth-child(2) {
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 520px) {
+  .pf-dash-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-stat-value {
+    font-size: 28px;
+  }
+}

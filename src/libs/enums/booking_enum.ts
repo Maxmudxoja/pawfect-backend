@@ -26,3 +26,37 @@ export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
 
 // Jadval qadami: hamma vaqtlar 30 daqiqalik bo'laklarga bo'linadi (10:00, 10:30, 11:00 ...).
 export const SLOT_MINUTES = 30;
+
+// Oldindan bron muddati: startAt kamida hozirdan shuncha daqiqa keyin bo'lishi kerak (availability ham, create ham).
+export const BOOKING_LEAD_MINUTES = 60;
+
+// Bron oynasi: bugundan (Koreya vaqti) boshlab shuncha kun ichida bron qilish mumkin.
+export const BOOKING_MAX_DAYS = 30;
+
+// Egasining iltimosi (memberRequest) maksimal uzunligi, belgilarda.
+export const MEMBER_REQUEST_MAX_LENGTH = 500;
+
+// Bekor qilish chegarasi: boshlanishiga shuncha daqiqadan kam qolgan bronni egasi bekor qila olmaydi.
+export const CANCEL_LIMIT_MINUTES = 120;
+
+// Admin bronni NO_SHOW (kelmadi) deb belgilashi mumkin bo'lgan vaqt: boshlanishidan shuncha daqiqa o'tgandan keyin.
+export const NO_SHOW_AFTER_MINUTES = 30;
+
+// Groomer izohi (groomerNote -> pet.petCareNotes) maksimal uzunligi, belgilarda.
+export const GROOMER_NOTE_MAX_LENGTH = 1000;
+
+// AVTOMATIK ISHLAR (src/jobs/bookingCleanup.job.ts, har 10 daqiqada):
+// BOOKED bron boshlanishidan shuncha daqiqa o'tsa avtomatik NO_SHOW bo'ladi (admin qo'lda 30 daqiqadan keyin qila oladi).
+export const AUTO_NO_SHOW_AFTER_MINUTES = 60;
+
+// Slotsiz (yoki slotlari to'liq bo'lmagan) BOOKED bron yaratilganiga shuncha daqiqa o'tsa buzilgan hisoblanib o'chiriladi.
+export const SLOTLESS_BOOKING_GRACE_MINUTES = 5;
+
+// NO_SHOW bildirishnomasi startAt'i oxirgi shuncha kun ichidagi NO_SHOW bronlar uchun yoziladi (yo'qolgan xabarni tiklash oynasi).
+export const NO_SHOW_NOTIFY_LOOKBACK_DAYS = 2;
+
+// Tozalash ishining jadvali (cron ifodasi, Asia/Seoul): har 10 daqiqada.
+export const BOOKING_CLEANUP_CRON = "*/10 * * * *";
+
+// Admin dashboard: "Next up" ro'yxatida ko'rsatiladigan keyingi bronlar soni.
+export const DASHBOARD_NEXT_LIMIT = 3;

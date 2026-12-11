@@ -1,0 +1,47 @@
+<%#
+  KIRISH SAHIFALARI BREND PANELI (/admin login qilinmagan, /admin/login, /admin/signup) — chap tomon.
+  Logo chiziqlardan chizilib paydo bo'ladi, panja izlari panel bo'ylab yurib o'tadi (auth.js, anime.js).
+  Harakat kamaytirilgan bo'lsa (prefers-reduced-motion: reduce) hammasi darhol, animatsiyasiz ko'rinadi.
+%>
+<%
+  // Panja izlari: matndan uzoqda — yuqori chet bo'ylab chapdan o'ngga, keyin o'ng chet bo'ylab pastga.
+  // [left %, top %, burilish gradusda]; navbat bilan chap/o'ng oyoq (bir-biridan biroz siljigan).
+  // Matn bloki o'ng tomonda joy qoldiradi (auth.css); auth.js baribir matnga tegib qolgan izni yashiradi.
+  const PAW_TRAIL = [
+    [8, 5, 90], [17, 8, 90], [26, 5, 90], [35, 8, 90], [44, 5, 90], [53, 8, 90], [62, 5, 90], [71, 8, 90],
+    [81, 6, 125],
+    [90, 15, 180], [94, 24, 180], [90, 33, 180], [94, 42, 180], [90, 51, 180], [94, 60, 180], [90, 69, 180], [94, 78, 180], [90, 87, 180],
+  ];
+%>
+<script>
+  // Animatsiya bo'lsa elementlar boshlang'ich (yashirin) holatda chiziladi — sahifa ochilganda "miltillash" bo'lmasin.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("pf-anim");
+</script>
+<section class="pf-auth-brand" aria-label="Pawfect">
+  <div class="pf-paw-trail" aria-hidden="true">
+    <% PAW_TRAIL.forEach(function (step, i) { %>
+    <svg class="pf-paw-print" viewBox="0 0 120 110" style="left: <%= step[0] %>%; top: <%= step[1] %>%; --rot: <%= step[2] %>deg">
+      <ellipse cx="33" cy="42" rx="9" ry="12" transform="rotate(-22 33 42)" />
+      <ellipse cx="51" cy="27" rx="9" ry="12" transform="rotate(-6 51 27)" />
+      <ellipse cx="71" cy="27" rx="9" ry="12" transform="rotate(6 71 27)" />
+      <ellipse cx="89" cy="42" rx="9" ry="12" transform="rotate(22 89 42)" />
+      <path d="M61 99 C 28 78, 32 51, 49 53 C 55 54, 59 58, 61 63 C 63 58, 67 54, 73 53 C 90 51, 94 78, 61 99 Z" />
+    </svg>
+    <% }) %>
+  </div>
+
+  <div class="pf-auth-brand-inner">
+    <a class="pf-auth-logo" href="/admin" aria-label="Pawfect home">
+      <%- include('logo', { size: 56, draw: true }) %>
+    </a>
+    <div class="pf-auth-slogan">
+      <p class="pf-auth-slogan-en">Grooming, with love.</p>
+      <p class="pf-auth-slogan-ko" lang="ko">사랑으로 돌보는 미용</p>
+    </div>
+    <ul class="pf-auth-points">
+      <li>Daily grooming schedule</li>
+      <li>Pet cards and care notes</li>
+      <li>Shop products and customers</li>
+    </ul>
+  </div>
+</section>

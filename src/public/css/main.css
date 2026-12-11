@@ -1,7 +1,1197 @@
+/* PAWFECT ADMIN — DIZAYN TIZIMI ("Warm cream").
+   Hamma sahifa shu fayldagi o'zgaruvchilar (tokenlar) va komponentlardan foydalanadi; sahifa CSS'lari faqat o'z joylashuvini yozadi.
+   Shrift: Pretendard (faqat 400 va 600). Animatsiyalar faqat @media (prefers-reduced-motion: no-preference) ichida. */
+
+/* ============ 1. TOKENLAR ============ */
+:root {
+  --bg: #fbf7f2;
+  --surface: #ffffff;
+  --sidebar: #f3e9dd;
+  --border: #eadbcb;
+  --primary: #e07a5f;
+  --primary-dark: #c8553d; /* brend: logo, bezak, chegaralar (oq matn foni EMAS — 4.35:1) */
+
+  /* Matn va oq matnli tugmalar uchun (WCAG AA, kamida 4.5:1 — README/hisobotdagi jadval):
+     --action: oq matnli tugma foni (5.17:1), --action-hover: hover (5.91:1),
+     --accent-text: havola, xato matni, aktiv nav, urg'u matni (oq/krem/sidebar/tint fonlarda 4.82–5.91:1). */
+  --action: #b84a33;
+  --action-hover: #a9442f;
+  --accent-text: #a9442f;
+  --primary-tint: #fde3d6;
+  --text: #4a3426;
+  --text-muted: #7a5e4c;
+
+  /* Status ranglari (fon / matn) — hamma sahifada bir xil. */
+  --booked-bg: #fde3d6;
+  --booked-fg: #7a3b22;
+  --checked-in-bg: #fff1c9;
+  --checked-in-fg: #6b5212;
+  --done-bg: #dcefd9;
+  --done-fg: #2e5a2a;
+  --off-bg: #efeae4;
+  --off-fg: #6e625a;
+
+  --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(74, 52, 38, 0.06);
+  --shadow: 0 2px 6px rgba(74, 52, 38, 0.05), 0 10px 24px rgba(74, 52, 38, 0.06);
+  --shadow-lg: 0 18px 48px rgba(74, 52, 38, 0.16);
+  --focus: 0 0 0 3px rgba(224, 122, 95, 0.4);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sidebar-w: 248px;
+}
+
+/* ============ 2. ASOS ============ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body {
-  padding: 0;
   margin: 0;
-  height: 100%;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+b,
+strong,
+th {
+  font-weight: 600;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+img {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: 6px;
+}
+
+.pf-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pf-skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+}
+.pf-skip-link:focus {
+  top: 16px;
+}
+
+.pf-muted {
+  color: var(--text-muted);
+}
+
+/* ============ 3. LOGO ============ */
+.pf-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--logo-size, 36px) * 0.28);
+  line-height: 1;
+  color: var(--text);
+}
+.pf-logo-mark {
+  flex: none;
+  overflow: visible;
+}
+.pf-logo-mark .toe {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.pf-logo-word {
+  font-size: calc(var(--logo-size, 36px) * 0.66);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.pf-logo-word .paw {
+  color: #4a3426;
+}
+.pf-logo-word .fect {
+  color: #c8553d;
+}
+
+/* ============ 4. TUGMALAR ============ */
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.pf-btn:focus-visible {
+  border-radius: var(--radius);
+}
+.pf-btn--primary {
+  background: var(--action);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(224, 122, 95, 0.28);
+}
+.pf-btn--primary:hover {
+  background: var(--action-hover);
+}
+.pf-btn--ghost {
+  background: transparent;
+  border-color: var(--border);
+}
+.pf-btn--ghost:hover {
+  background: var(--surface);
+  border-color: #dcc6b1;
+}
+.pf-btn--soft {
+  background: var(--primary-tint);
+  color: var(--accent-text);
+}
+.pf-btn--soft:hover {
+  background: #fbd3c0;
+}
+.pf-btn--danger {
+  background: var(--action-hover);
+  color: #fff;
+}
+.pf-btn--danger:hover {
+  background: #8f3826;
+}
+.pf-btn--sm {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+}
+.pf-btn--block {
   width: 100%;
+}
+.pf-btn--icon {
+  width: 42px;
+  padding: 0;
+}
+.pf-btn--icon.pf-btn--sm {
+  width: 34px;
+}
+.pf-btn > svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pf-btn:disabled,
+.pf-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Yuklanish holati (ui.js pf.setLoading): matn yashiriladi, o'rnida spinner; tugma ikki marta bosilmaydi. */
+.pf-btn.is-loading {
+  color: transparent !important;
+  pointer-events: none;
+}
+.pf-btn.is-loading > * {
+  visibility: hidden;
+}
+.pf-btn.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-color: rgba(255, 255, 255, 0.9) rgba(255, 255, 255, 0.9) rgba(255, 255, 255, 0.9) transparent;
+}
+.pf-btn--ghost.is-loading::after,
+.pf-btn--soft.is-loading::after {
+  border-color: var(--primary) var(--primary) var(--primary) transparent;
+}
+
+/* ============ 5. FORMALAR ============ */
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.pf-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pf-label .pf-required {
+  color: var(--accent-text);
+}
+.pf-input,
+.pf-select,
+.pf-textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pf-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.pf-input::placeholder,
+.pf-textarea::placeholder {
+  color: #8c705d;
+}
+.pf-input:hover,
+.pf-select:hover,
+.pf-textarea:hover {
+  border-color: #dcc6b1;
+}
+.pf-input:focus,
+.pf-select:focus,
+.pf-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.pf-field.is-invalid .pf-input,
+.pf-field.is-invalid .pf-select,
+.pf-field.is-invalid .pf-textarea,
+.pf-input[aria-invalid="true"] {
+  border-color: var(--primary-dark);
+  background: #fffaf7;
+}
+.pf-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.pf-field-error {
+  display: none;
+  font-size: 13px;
+  color: var(--accent-text);
+}
+.pf-field.is-invalid .pf-field-error {
+  display: block;
+}
+
+/* Parolni ko'rsatish tugmasi bor input. */
+.pf-input-wrap {
+  position: relative;
+}
+.pf-input-wrap .pf-input {
+  padding-right: 52px;
+}
+.pf-input-action {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.pf-input-action:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+.pf-input-action svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Ikki ustunli forma (signup, yangi mahsulot paneli); tor ekranda bitta ustun. */
+.pf-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.pf-form-grid-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 560px) {
+  .pf-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============ 6. KARTOCHKA VA STATUS PILL ============ */
+.pf-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.pf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: var(--off-bg);
+  color: var(--off-fg);
+  transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
+}
+.pf-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+.pf-pill--BOOKED {
+  background: var(--booked-bg);
+  color: var(--booked-fg);
+}
+.pf-pill--CHECKED_IN,
+.pf-pill--PAUSE {
+  background: var(--checked-in-bg);
+  color: var(--checked-in-fg);
+}
+.pf-pill--DONE,
+.pf-pill--ACTIVE,
+.pf-pill--PROCESS {
+  background: var(--done-bg);
+  color: var(--done-fg);
+}
+.pf-pill--CANCELLED,
+.pf-pill--NO_SHOW,
+.pf-pill--BLOCK,
+.pf-pill--DELETE {
+  background: var(--off-bg);
+  color: var(--off-fg);
+}
+
+/* ============ 6b. QIDIRUV, JADVAL VA SWITCH (products, users) ============ */
+.pf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+.pf-search {
+  position: relative;
+  flex: 0 1 360px;
+}
+.pf-search svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.pf-search .pf-input {
+  padding-left: 40px;
+}
+.pf-toolbar-note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* Jadval */
+.pf-table-card {
+  overflow-x: auto;
+}
+.pf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.pf-table th {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #fdfaf6;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+  white-space: nowrap;
+}
+.pf-table th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+.pf-table th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+.pf-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.pf-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.pf-table tbody tr {
+  transition: background-color 0.2s;
+}
+.pf-table tbody tr:hover {
+  background: #fffaf6;
+}
+.pf-table .is-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pf-table .is-actions {
+  width: 1%;
+  text-align: right;
+}
+.pf-table-empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+.pf-table-empty[hidden] {
+  display: none;
+}
+.pf-table-empty-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+/* Switch (sotuvda / to'xtatilgan, ACTIVE / BLOCK) */
+.pf-status-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pf-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #9a8778; /* o'chiq holat: oq fonda 3.4:1 (UI elementi uchun ≥ 3:1) */
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease);
+}
+.pf-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(74, 52, 38, 0.3);
+  transition: transform 0.25s var(--ease);
+}
+.pf-switch[aria-checked="true"] {
+  background: #4f8a4a;
+}
+.pf-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+.pf-switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.pf-switch:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ============ 7. ILOVA QOBIG'I: SIDEBAR + ASOSIY QISM ============ */
+.pf-app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.pf-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 22px 16px 18px;
+  z-index: 20;
+}
+.pf-sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 22px;
+}
+.pf-sidebar-brand {
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.pf-sidebar-toggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  place-items: center;
+}
+.pf-sidebar-toggle svg {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.pf-sidebar-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pf-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pf-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 600;
+  position: relative;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.pf-nav-link:hover {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text);
+}
+.pf-nav-link:focus-visible {
+  border-radius: var(--radius);
+}
+.pf-nav-link.is-active {
+  background: var(--surface);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-sm);
+}
+.pf-nav-link.is-active::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+.pf-nav-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pf-sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pf-shop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+}
+.pf-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface);
+  border: 2px solid var(--surface);
+  box-shadow: var(--shadow-sm);
+  flex: none;
+}
+.pf-avatar-wrap {
+  display: inline-flex;
+  flex: none;
+}
+.pf-avatar[hidden] {
+  display: none;
+}
+/* Rasm yo'q bo'lsa: bosh harf, --primary-tint fon, urg'u rangidagi harf (4.82:1). */
+.pf-avatar--initial {
+  display: inline-grid;
+  place-items: center;
+  background: var(--primary-tint);
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1;
+}
+.pf-shop-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pf-shop-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-shop-role {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pf-main {
+  min-width: 0;
+  padding: 32px 40px 56px;
+}
+.pf-main-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* Sahifa sarlavhasi: nom, izoh va o'ng tomonda amallar. */
+.pf-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.pf-page-title {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.pf-page-sub {
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+.pf-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Sarlavha ustidagi kichik yozuv (sana, bo'lim nomi). */
+.pf-kicker {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+/* Keng jadvallar uchun (grooming jadvali). */
+.pf-main-inner--wide {
+  max-width: none;
+}
+
+/* Planshet: sidebar faqat ikonkalar. */
+@media (max-width: 1024px) {
+  :root {
+    --sidebar-w: 84px;
+  }
+  .pf-sidebar {
+    padding: 20px 12px 16px;
+    align-items: center;
+  }
+  .pf-sidebar-top {
+    padding: 0 0 20px;
+  }
+  .pf-sidebar-brand .pf-logo-word,
+  .pf-nav-label,
+  .pf-shop-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .pf-nav-link {
+    justify-content: center;
+    width: 52px;
+    padding: 0;
+  }
+  .pf-nav-link.is-active::before {
+    left: -12px;
+  }
+  .pf-shop {
+    padding: 6px 0;
+    justify-content: center;
+  }
+  .pf-main {
+    padding: 28px 28px 48px;
+  }
+}
+
+/* Telefon: yuqorida panel, menyu hamburger orqali ochiladi. */
+@media (max-width: 768px) {
+  .pf-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-sidebar {
+    height: auto;
+    padding: 12px 16px;
+    align-items: stretch;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .pf-sidebar-top {
+    padding: 0;
+  }
+  .pf-sidebar-brand .pf-logo-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+  .pf-sidebar-toggle {
+    display: grid;
+  }
+  .pf-sidebar-panel {
+    display: none;
+    padding-top: 14px;
+  }
+  .pf-sidebar.is-open .pf-sidebar-panel {
+    display: flex;
+  }
+  .pf-nav-label,
+  .pf-shop-text {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+  .pf-nav-link {
+    width: auto;
+    justify-content: flex-start;
+    padding: 0 14px;
+  }
+  .pf-nav-link.is-active::before {
+    display: none;
+  }
+  .pf-shop {
+    justify-content: flex-start;
+    padding: 8px 10px;
+  }
+  .pf-main {
+    padding: 22px 16px 40px;
+  }
+  .pf-page-title {
+    font-size: 24px;
+  }
+}
+
+/* ============ 8. TOAST ============ */
+.pf-toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.pf-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 14px 14px 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--done-fg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+}
+.pf-toast--error {
+  border-left-color: var(--primary-dark);
+}
+.pf-toast--info {
+  border-left-color: var(--primary);
+}
+.pf-toast-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--done-bg);
+  color: var(--done-fg);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 1px;
+}
+.pf-toast--error .pf-toast-icon {
+  background: var(--primary-tint);
+  color: var(--accent-text);
+}
+.pf-toast--info .pf-toast-icon {
+  background: var(--primary-tint);
+  color: var(--accent-text);
+}
+.pf-toast-text {
+  flex: 1;
+  padding-top: 1px;
+}
+.pf-toast-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -4px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+.pf-toast-close:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+@media (max-width: 768px) {
+  .pf-toasts {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    align-items: stretch;
+  }
+  .pf-toast {
+    max-width: none;
+  }
+}
+
+/* ============ 9. DIALOG (tasdiqlash oynasi va boshqa modallar) ============ */
+.pf-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(74, 52, 38, 0.32);
+  backdrop-filter: blur(3px);
+}
+.pf-dialog-backdrop[hidden] {
+  display: none;
+}
+.pf-dialog {
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 26px;
+}
+.pf-dialog--sm {
+  max-width: 400px;
+}
+/* Sarlavha + o'ngda yopish tugmasi. */
+.pf-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.pf-dialog-head .pf-dialog-text {
+  margin-top: 4px;
+}
+.pf-dialog-title {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.pf-dialog-text {
+  margin-top: 8px;
+  color: var(--text-muted);
+}
+.pf-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+body.pf-no-scroll {
+  overflow: hidden;
+}
+
+/* ============ 10. MARKAZLASHGAN SAHIFA (xato sahifasi) ============ */
+.pf-page-center {
+  min-height: 100vh;
+}
+.pf-error {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 32px 16px;
+}
+.pf-error-logo {
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.pf-error-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 36px 32px;
+  text-align: center;
+}
+.pf-error-code {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--primary-tint);
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+.pf-error-title {
+  margin-top: 14px;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.pf-error-text {
+  margin-top: 8px;
+  color: var(--text-muted);
+}
+.pf-error-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+/* ============ 11. ANIMATSIYALAR (faqat harakat cheklanmagan bo'lsa) ============ */
+@media (prefers-reduced-motion: no-preference) {
+  /* Logo: sichqoncha yoki fokus kelganda panja barmoqlari navbat bilan sakraydi. */
+  .pf-logo:hover .toe,
+  a:hover > .pf-logo .toe,
+  a:focus-visible > .pf-logo .toe {
+    animation: pf-toe-hop 0.55s var(--ease) both;
+  }
+  .pf-logo .toe:nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .pf-logo .toe:nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .pf-logo .toe:nth-child(4) {
+    animation-delay: 0.21s;
+  }
+
+  .pf-btn:not(:disabled):active {
+    transform: translateY(1px);
+  }
+  .pf-btn.is-loading::after {
+    animation: pf-spin 0.7s linear infinite;
+  }
+
+  .pf-toast {
+    animation: pf-toast-in 0.35s var(--ease) both;
+  }
+  .pf-toast.is-leaving {
+    animation: pf-toast-out 0.25s ease-in both;
+  }
+
+  .pf-dialog-backdrop.is-open {
+    animation: pf-fade-in 0.2s ease-out both;
+  }
+  .pf-dialog-backdrop.is-open .pf-dialog {
+    animation: pf-dialog-in 0.3s var(--ease) both;
+  }
+
+  /* Sahifaga kirish (<body data-rise>): ui.js anime.js bilan ko'rsatguncha yashirin. */
+  html.pf-anim body[data-rise] .pf-rise {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes pf-toe-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-7px);
+  }
+  70% {
+    transform: translateY(1px);
+  }
+}
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes pf-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pf-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* Sarlavha va qisqa matnlarda oxirgi qatorda yolg'iz so'z qolmasin. */
+h1,
+h2,
+h3,
+.pf-page-sub,
+.pf-dialog-text,
+.pf-empty,
+.pf-table-empty p,
+.pf-sched-empty-text,
+.pf-sched-hint,
+.pf-error-text,
+.pf-auth-sub {
+  text-wrap: balance;
+}
+
+/* ============ 12. QO'SHIMCHA HOLATLAR ============ */
+/* Tugma va menyu havolalari ostiga chiziq tushmasin; parol ko'rsatish tugmasi yoqilgan holati. */
+.pf-btn:hover,
+.pf-nav-link:hover,
+.pf-sidebar-brand:hover {
+  text-decoration: none;
+}
+.pf-input-action.is-on {
+  color: var(--accent-text);
+  background: var(--primary-tint);
 }

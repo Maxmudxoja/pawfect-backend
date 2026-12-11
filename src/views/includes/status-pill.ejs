@@ -1,0 +1,13 @@
+<%#
+  STATUS PILL: include('includes/status-pill', { status: 'CHECKED_IN' }) -> rangli belgi + odam o'qiy oladigan nom.
+  Rang main.css dagi .pf-pill--STATUS klassidan; noma'lum status bo'lsa kulrang va qiymatning o'zi yoziladi.
+  data-status — JS status o'zgarganda pill'ni qayta chizish uchun (ui.js pf.statusLabel bilan bir xil nomlar).
+%>
+<%
+  const STATUS_LABELS = {
+    BOOKED: "Booked", CHECKED_IN: "In progress", DONE: "Done", CANCELLED: "Cancelled", NO_SHOW: "No-show",
+    PROCESS: "On sale", PAUSE: "Paused", DELETE: "Deleted", ACTIVE: "Active", BLOCK: "Blocked",
+  };
+  const pillStatus = String(locals.status || "");
+%>
+<span class="pf-pill pf-pill--<%= pillStatus %>" data-status="<%= pillStatus %>"><%= STATUS_LABELS[pillStatus] || pillStatus %></span>

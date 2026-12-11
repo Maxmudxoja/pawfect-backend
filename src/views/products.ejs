@@ -1,234 +1,251 @@
-<%- include('includes/header') %>
+<%#
+  ADMIN MAHSULOTLAR (GET /admin/product/all). products — o'chirilmagan (PROCESS / PAUSE) mahsulotlar, yangisi tepada.
+  - Qidiruv: faqat sahifa ichida (nomi, brendi bo'yicha), products.js.
+  - Sotuvda / to'xtatilgan: switch -> POST /admin/product/:id { productStatus } (JSON).
+  - O'chirish: tasdiqlash oynasi -> productStatus = DELETE (soft delete), qator ro'yxatdan olinadi.
+  - Yangi mahsulot: o'ng tomondan ochiladigan panel, 5 tagacha rasm (oldindan ko'rish), axios FormData -> 201 { data }.
+  Kam qolgan (productLeftCount <= lowStockThreshold) mahsulotlarda ogohlantirish belgisi.
+  Yangi qator <template id="product-row"> dan JS bilan to'ldiriladi (matn faqat textContent bilan).
+%>
+<%
+  const won = (value) => Number(value || 0).toLocaleString("en-US") + "원";
+  const COLLECTIONS = { FOOD: "Food", SNACK: "Snack", TOY: "Toy", CARE: "Care", ACCESSORY: "Accessory" };
+  const TARGETS = { ALL: "Dogs & cats", DOG: "Dogs", CAT: "Cats" };
+  const imagePath = (path) => (path ? "/" + String(path).replace(/^\/+/, "") : "");
+  const onSale = products.filter((p) => p.productStatus === "PROCESS").length;
+%>
+<%- include('includes/header', { title: 'Products', css: ['products'], rise: true }) %>
 
-<link rel="stylesheet" type="text/css" href="/css/products.css" />
+<div class="pf-app">
+  <%- include('includes/sidebar', { active: 'products' }) %>
+  <main class="pf-main" id="main">
+    <div class="pf-main-inner">
+      <header class="pf-page-head pf-rise">
+        <div>
+          <p class="pf-kicker">Shop</p>
+          <h1 class="pf-page-title">Products</h1>
+          <p class="pf-page-sub" data-product-summary data-total="<%= products.length %>" data-on-sale="<%= onSale %>">
+            <%= products.length %> <%= products.length === 1 ? "product" : "products" %>, <%= onSale %> on sale
+          </p>
+        </div>
+        <div class="pf-page-actions">
+          <button type="button" class="pf-btn pf-btn--primary" data-open-drawer aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New product</span>
+          </button>
+        </div>
+      </header>
 
-<body>
-  <div class="products-container">
-    <div class="navigation-menu">
-      <ul class="nav justify-content-center">
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link active" href="/admin/">Home</a>
-        </li>
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link" href="/admin/product/all">Menu</a>
-        </li>
-        <li class="nav-item" style="cursor: pointer">
-          <a class="nav-link" href="/admin/user/all">Users</a>
-        </li>
-        <li
-          class="nav-item"
-          style="cursor: pointer"
-          onclick="return confirm('Do you want to logout?')"
-        >
-          <a class="nav-link" href="/admin/logout">Logout</a>
-        </li>
-      </ul>
+      <div class="pf-toolbar pf-rise">
+        <div class="pf-search">
+          <label class="pf-sr-only" for="product-search">Search products</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input class="pf-input" type="search" id="product-search" placeholder="Search by name or brand" autocomplete="off" data-search />
+        </div>
+        <p class="pf-toolbar-note" data-search-count aria-live="polite"></p>
+      </div>
+
+      <section class="pf-card pf-table-card pf-rise" aria-label="Product list">
+        <table class="pf-table" data-product-table>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Category</th>
+              <th scope="col">For</th>
+              <th scope="col" class="is-num">Price</th>
+              <th scope="col" class="is-num">Stock</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="pf-sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody data-product-rows>
+            <% products.forEach(function (product) {
+                 const image = imagePath((product.productImages || [])[0]);
+                 const low = product.productLeftCount <= lowStockThreshold;
+                 const searchText = [product.productName, product.productBrand].filter(Boolean).join(" ").toLowerCase(); %>
+            <tr data-product-id="<%= product._id %>" data-status="<%= product.productStatus %>" data-search-text="<%= searchText %>">
+              <td>
+                <div class="pf-product">
+                  <span class="pf-thumb">
+                    <% if (image) { %><img src="<%= image %>" alt="" loading="lazy" onerror="this.remove()" /><% } %>
+                  </span>
+                  <span class="pf-product-text">
+                    <span class="pf-product-name"><%= product.productName %></span>
+                    <span class="pf-product-meta"><%= product.productBrand || "No brand" %><% if (product.productWeightKg) { %> · <%= product.productWeightKg %> kg<% } %></span>
+                  </span>
+                </div>
+              </td>
+              <td><%= COLLECTIONS[product.productCollection] || product.productCollection %></td>
+              <td><%= TARGETS[product.productTarget] || product.productTarget %></td>
+              <td class="is-num"><%= won(product.productPrice) %></td>
+              <td class="is-num">
+                <span class="pf-stock-count <%= low ? 'is-low' : '' %>">
+                  <% if (low) { %><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><% } %>
+                  <%= product.productLeftCount %><% if (low) { %><span class="pf-sr-only"> (low stock)</span><% } %>
+                </span>
+              </td>
+              <td>
+                <div class="pf-status-cell">
+                  <button
+                    type="button"
+                    class="pf-switch"
+                    role="switch"
+                    aria-checked="<%= product.productStatus === 'PROCESS' %>"
+                    aria-label="On sale: <%= product.productName %>"
+                    data-toggle-status
+                  ></button>
+                  <%- include('includes/status-pill', { status: product.productStatus }) %>
+                </div>
+              </td>
+              <td class="is-actions">
+                <button type="button" class="pf-btn pf-btn--ghost pf-btn--icon pf-btn--sm" aria-label="Delete <%= product.productName %>" data-delete>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>
+                </button>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <div class="pf-table-empty" data-empty <% if (products.length) { %>hidden<% } %>>
+          <p class="pf-table-empty-title">No products yet</p>
+          <p class="pf-muted">Add the first product and set it on sale when it is ready.</p>
+        </div>
+        <div class="pf-table-empty" data-no-match hidden>
+          <p class="pf-table-empty-title">Nothing matches your search</p>
+          <p class="pf-muted">Try another name or brand.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- YANGI QATOR SHABLONI (products.js to'ldiradi). -->
+<template id="product-row">
+  <tr data-product-id="" data-status="" data-search-text="">
+    <td>
+      <div class="pf-product">
+        <span class="pf-thumb"></span>
+        <span class="pf-product-text">
+          <span class="pf-product-name"></span>
+          <span class="pf-product-meta"></span>
+        </span>
+      </div>
+    </td>
+    <td data-col="collection"></td>
+    <td data-col="target"></td>
+    <td class="is-num" data-col="price"></td>
+    <td class="is-num"><span class="pf-stock-count"></span></td>
+    <td>
+      <div class="pf-status-cell">
+        <button type="button" class="pf-switch" role="switch" aria-checked="false" data-toggle-status></button>
+        <span class="pf-pill"></span>
+      </div>
+    </td>
+    <td class="is-actions">
+      <button type="button" class="pf-btn pf-btn--ghost pf-btn--icon pf-btn--sm" data-delete>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>
+      </button>
+    </td>
+  </tr>
+</template>
+
+<!-- YANGI MAHSULOT PANELI (o'ngdan chiqadi). Server baribir hammasini qayta tekshiradi (whitelist + validatsiya). -->
+<div class="pf-dialog-backdrop pf-drawer-backdrop" id="product-drawer" data-dialog hidden>
+  <form class="pf-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" data-product-form novalidate>
+    <div class="pf-drawer-head">
+      <h2 class="pf-dialog-title" id="drawer-title">New product</h2>
+      <button type="button" class="pf-btn pf-btn--ghost pf-btn--icon" data-dialog-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
 
-    <div class="restaurant-menu-frame">
-      <div class="board">
-        <div class="dishes-table">
-          <span class="new-dish-txt" style="margin-bottom: 30px">
-            RESTAURANT MENU
-          </span>
-          <table class="table table-bordered table-hover">
-            <thead class="thead-light">
-              <tr class="thead-light">
-                <th scope="col">T/r</th>
-                <th scope="col">Product Name</th>
-                <th scope="col">Product Type</th>
-                <th scope="col">Product Volume</th>
-                <th scope="col">Product Price</th>
-                <th scope="col">Product Left Count</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <!--  LOOP PRODUCTS: START  -->
-              <% products.map(function(value,key){ %>
-                  <tbody style="background: white">
-              <td><%= key+1 %></td>
-              <td><%= value.productName %></td>
-              <td><%= value.productCollection %></td>
-              <td><%= value.productCollection ===`DRINK` ? value.productVolume :value.productSize %></td>
-              <td><%= value.productPrice %></td>
-              <td><%= value.productLeftCount%></td>
-              <td>
-                <select class="spec-select new-product-status" id="<%= value._id %>">
-               <option value="PAUSE"   <%= value.productStatus === 'PAUSE'   ? 'selected' : '' %>>PAUSE</option>
-               <option value="PROCESS" <%= value.productStatus === 'PROCESS' ? 'selected' : '' %>>PROCESS</option>
-               <option value="DELETE"  <%= value.productStatus === 'DELETE'  ? 'selected' : '' %>>DELETE</option>
-               </select>
-              </td>
-            </tbody>
-              <%})%>
-            
-            <!--  LOOP PRODUCTS: END  -->
-          </table>
-          <div
-            class="long-input"
-            style="align-items: flex-end; margin-bottom: 25px"
-          >
-            <button class="btn btn-primary" id="process-btn">
-              New Product
-            </button>
-          </div>
+    <div class="pf-drawer-body">
+      <div class="pf-field">
+        <label class="pf-label" for="productName">Name <span class="pf-required" aria-hidden="true">*</span></label>
+        <input class="pf-input" id="productName" name="productName" type="text" maxlength="100" required placeholder="Salmon adult dry food" />
+        <p class="pf-field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="pf-form-grid">
+        <div class="pf-field">
+          <label class="pf-label" for="productBrand">Brand</label>
+          <input class="pf-input" id="productBrand" name="productBrand" type="text" maxlength="60" placeholder="Royal Canin" />
+          <p class="pf-field-error" aria-live="polite"></p>
         </div>
-        <form
-          onsubmit="return validateForm()"
-          action="/admin/product/create"
-          method="POST"
-          class="dish-container"
-          enctype="multipart/form-data"
-        >
-      
-          <div class="long-input" style="display: flex; align-items: center">
-            <span class="new-dish-txt">NEW PRODUCT DETAIL</span>
-          </div>
-          <div class="login-input-frame">
-            <div class="long-input">
-              <label>Product Name</label>
-              <input
-                type="text"
-                placeholder="Name"
-                name="productName"
-                class="product-name"
-              />
-            </div>
-            <input
-              name="productStatus"
-              value="PAUSE"
-              class="product-status"
-              hidden
-            />
-          </div>
-          <div class="half-input-frame">
-            <div class="half-input">
-              <label>Product Price</label>
-              <input
-                type="number"
-                placeholder="Price"
-                name="productPrice"
-                class="product-price"
-              />
-            </div>
-            <div class="half-input">
-              <label>Product Left Counts</label>
-              <input
-                type="number"
-                placeholder="Counts"
-                name="productLeftCount"
-                class="product-left-count"
-              />
-            </div>
-          </div>
-          <div class="half-input-frame">
-            <div class="half-input">
-              <label>Product Type</label>
-              <select class="product-collection" name="productCollection">
-                <option value="DISH" selected>Dish</option>
-                <option value="SALAD">Salad</option>
-                <option value="DESSERT">Dessert</option>
-                <option value="DRINK">Drink</option>
-                <option value="OTHER">Other</option>
-              </select>
-            </div>
+        <div class="pf-field">
+          <label class="pf-label" for="productWeightKg">Package weight (kg)</label>
+          <input class="pf-input" id="productWeightKg" name="productWeightKg" type="number" min="0" step="0.1" inputmode="decimal" placeholder="2" />
+          <p class="pf-field-error" aria-live="polite"></p>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="productCollection">Category <span class="pf-required" aria-hidden="true">*</span></label>
+          <select class="pf-select" id="productCollection" name="productCollection" required>
+            <% Object.keys(COLLECTIONS).forEach(function (key) { %>
+            <option value="<%= key %>"><%= COLLECTIONS[key] %></option>
+            <% }) %>
+          </select>
+          <p class="pf-field-error" aria-live="polite"></p>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="productTarget">For <span class="pf-required" aria-hidden="true">*</span></label>
+          <select class="pf-select" id="productTarget" name="productTarget" required>
+            <% Object.keys(TARGETS).forEach(function (key) { %>
+            <option value="<%= key %>"><%= TARGETS[key] %></option>
+            <% }) %>
+          </select>
+          <p class="pf-field-error" aria-live="polite"></p>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="productPrice">Price (원) <span class="pf-required" aria-hidden="true">*</span></label>
+          <input class="pf-input" id="productPrice" name="productPrice" type="number" min="0" step="1" inputmode="numeric" required placeholder="32000" />
+          <p class="pf-field-error" aria-live="polite"></p>
+        </div>
+        <div class="pf-field">
+          <label class="pf-label" for="productLeftCount">In stock <span class="pf-required" aria-hidden="true">*</span></label>
+          <input class="pf-input" id="productLeftCount" name="productLeftCount" type="number" min="0" step="1" inputmode="numeric" required placeholder="20" />
+          <p class="pf-field-error" aria-live="polite"></p>
+        </div>
+      </div>
 
-            <div class="half-input" id="product-collection">
-              <label>Dish Volume</label>
-              <select class="product-size" name="productSize">
-                <option value="SMALL">Small</option>
-                <option value="NORMAL" selected>Normal</option>
-                <option value="LARGE">Large</option>
-                <option value="SET">Set</option>
-              </select>
-            </div>
+      <div class="pf-field">
+        <label class="pf-label" for="productDesc">Description</label>
+        <textarea class="pf-textarea" id="productDesc" name="productDesc" rows="3" maxlength="1000" placeholder="What makes it good for pets"></textarea>
+        <p class="pf-field-error" aria-live="polite"></p>
+      </div>
 
-            <div class="half-input" id="product-volume" style="display: none">
-              <label>Drink Volume</label>
-              <select class="product-volume" name="productVolume">
-                <option value="0.5">0,5 liters</option>
-                <option value="1" selected>1 liters</option>
-                <option value="1.2">1,2 liters</option>
-                <option value="1.5">1,5 liters</option>
-                <option value="2">2 liters</option>
-              </select>
-            </div>
-          </div>
-          <div class="long-input">
-            <label>Product Description</label>
-            <textarea name="productDesc" class="product-desc"></textarea>
-          </div>
+      <fieldset class="pf-field pf-images-field">
+        <legend class="pf-label">Images <span class="pf-required" aria-hidden="true">*</span> <span class="pf-muted">up to 5 · JPG, PNG or WEBP · 5 MB each</span></legend>
+        <ul class="pf-images" data-image-list></ul>
+        <input class="pf-sr-only pf-upload-input" type="file" id="productImages" accept="image/jpeg,image/png,image/webp" multiple data-image-input />
+        <label class="pf-image-add" for="productImages" data-image-add>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>
+          <span>Add images</span>
+        </label>
+        <p class="pf-field-error" aria-live="polite" data-image-error></p>
+      </fieldset>
 
-          <div class="img-frame">
-            <label>Product Images</label>
-            <div class="media-frame">
-              <div class="upload-img-box">
-                <img src="/img/upload.svg" class="1" id="image-section-1" />
-                <input
-                  type="file"
-                  id="file"
-                  name="productImages"
-                  class="image-one"
-                  required
-                  onchange="previewFileHandler(this,1)"
-                />
-              </div>
-              <div class="upload-img-box">
-                <img src="/img/upload.svg" class="2" id="image-section-2" />
-                <input
-                  type="file"
-                  id="file"
-                  name="productImages"
-                  class="image-two"
-                   onchange="previewFileHandler(this,2)"
-                />
-              </div>
-              <div class="upload-img-box">
-                <img src="/img/upload.svg" class="3" id="image-section-3" />
-                <input
-                  type="file"
-                  id="file"
-                  name="productImages"
-                  class="image-three"
-                   onchange="previewFileHandler(this,3)"
-                />
-              </div>
-              <div class="upload-img-box">
-                <img src="/img/upload.svg" class="4" id="image-section-4" />
-                <input
-                  type="file"
-                  id="file"
-                  name="productImages"
-                  class="image-four"
-                   onchange="previewFileHandler(this,4)"
-                />
-              </div>
-              <div class="upload-img-box">
-                <img src="/img/upload.svg" class="5" id="image-section-5" />
-                <input
-                  type="file"
-                  id="file"
-                  name="productImages"
-                  class="image-five"
-                   onchange="previewFileHandler(this,5)"
-                />
-              </div>
-              <input name="restaurantIid" class="restaurant-id" hidden />
-            </div>
-          </div>
-
-          <div class="operation-buttons">
-            <button class="btn btn-danger" id="cancel-btn">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="create-btn">
-              Create
-            </button>
-          </div>
-        </form>
+      <div class="pf-field pf-status-choice">
+        <span class="pf-label" id="status-choice-label">Status</span>
+        <div class="pf-segment" role="radiogroup" aria-labelledby="status-choice-label">
+          <label><input type="radio" name="productStatus" value="PAUSE" checked /><span>Paused</span></label>
+          <label><input type="radio" name="productStatus" value="PROCESS" /><span>On sale</span></label>
+        </div>
       </div>
     </div>
-  </div>
 
-  <script type="text/javascript" src="/js/products.js"></script>
-</body>
+    <div class="pf-drawer-foot">
+      <button type="button" class="pf-btn pf-btn--ghost" data-dialog-close>Cancel</button>
+      <button type="submit" class="pf-btn pf-btn--primary"><span>Create product</span></button>
+    </div>
+  </form>
+</div>
 
+<script>
+  window.PF_PRODUCTS = {
+    lowStockThreshold: <%= Number(lowStockThreshold) %>,
+    collections: <%- JSON.stringify(COLLECTIONS) %>,
+    targets: <%- JSON.stringify(TARGETS) %>,
+  };
+</script>
+<script src="/js/products.js"></script>
 <%- include('includes/footer') %>

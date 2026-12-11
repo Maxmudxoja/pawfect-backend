@@ -1,113 +1,106 @@
-<%- include('includes/header') %>
+<%#
+  ADMIN SIGNUP (GET /admin/signup) — do'kon (SHOP) hisobi, faqat bitta bo'lishi mumkin. POST /admin/signup (multipart, memberImage):
+  xato bo'lsa server shu sahifani xato kodi bilan qayta ko'rsatadi (toast + form.memberNick/memberPhone/memberAddress;
+  parol va rasm qayta kiritiladi). auth.js: majburiy maydonlar, parollar mosligi, rasm turi (JPEG/PNG/WebP) va hajmi (5 MB), preview.
+%>
+<% const values = locals.form || {}; %>
+<%- include('includes/header', { title: 'Sign up', css: ['auth'], bodyClass: 'pf-auth-page' }) %>
 
-<link rel="stylesheet" type="text/css" href="/css/signup.css" />
+<div class="pf-auth">
+  <%- include('includes/auth-brand') %>
 
-<body>
-  <div class="signup-container">
-    <form
-      onsubmit="return validateSignupForm();"
-      action="/admin/signup"
-      method="POST"
-      enctype="multipart/form-data"
-    >
-      <div class="signup-frame" style="width: 650px">
-        <div class="signup-top">
-          <span>Signup</span>
-          <div>Go back <a href="/admin" style="color: #6440fb">Home</a></div>
-          <p>
-            Already signed up?
-            <a href="/admin/login" style="color: #6440fb">Login</a>
-          </p>
-        </div>
-
-        <div class="sign-input-frame" style="justify-content: space-between">
-          <div class="sign-up-frame">
-            <label>Restaurant *</label>
-            <input
-              type="text"
-              name="memberNick"
-              class="member-nick"
-              placeholder="Username"
-              value=""
-            />
-          </div>
-          <div class="sign-up-frame">
-            <label>Phone *</label>
-            <input
-              type="text"
-              name="memberPhone"
-              class="member-phone"
-              placeholder="Phone"
-              value=""
-            />
-          </div>
-        </div>
-        <div class="sign-input-frame" style="justify-content: space-between">
-          <div class="sign-up-frame">
-            <label>Password *</label>
-            <input
-              type="password"
-              name="memberPassword"
-              class="member-password"
-              placeholder="Password"
-              value=""
-            />
-          </div>
-          <div class="sign-up-frame">
-            <label>Repeat password *</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              class="confirm-password"
-              placeholder="Repeat password"
-              value=""
-            />
-          </div>
-        </div>
-
-        <div class="signup-input-frame">
-          <div class="media-frame">
-            <img class="upload-img-frame" src="/img/default.jpeg" />
-            <div class="upload-container">
-              <span class="media-text">Product image</span>
-              <div
-                class="file-box bs3-primary preview-image"
-                style="margin-top: 25px; display: flex"
-              >
-                <input
-                  class="upload-name"
-                  value="Choose image"
-                  disabled="disabled"
-                />
-                <label for="input-file" class="file-input-label"
-                  >Upload Image</label
-                >
-                <input
-                  type="file"
-                  id="input-file"
-                  class="upload-hidden form-control-file member-image"
-                  name="memberImage"
-                />
-              </div>
-              <p class="thumbnail-desc">
-                Please upload restaurant image.<br />
-                Attention only:.jpg, .jpeg, or .png. <br />
-                formats allowed!
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <input name="memberType" value="SHOP" hidden />
-
-        <button class="signup-btn btn" name="signup" type="submit">
-          Signup
-        </button>
+  <main class="pf-auth-main" id="main">
+    <div class="pf-auth-card pf-auth-card--wide pf-reveal">
+      <div class="pf-auth-head">
+        <h1 class="pf-auth-title">Create the shop account</h1>
+        <p class="pf-auth-sub">One admin account runs the salon. Already have it? <a href="/admin/login">Log in</a></p>
       </div>
-    </form>
-  </div>
 
-  <script type="text/javascript" src="/js/signup.js"></script>
-</body>
+      <form
+        class="pf-auth-form"
+        action="/admin/signup"
+        method="POST"
+        enctype="multipart/form-data"
+        novalidate
+        data-loading-form
+        data-auth-form="signup"
+      >
+        <div class="pf-form-grid">
+          <div class="pf-field">
+            <label class="pf-label" for="signup-nick">Username <span class="pf-required" aria-hidden="true">*</span></label>
+            <input class="pf-input" id="signup-nick" name="memberNick" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"
+              value="<%= values.memberNick || '' %>" required data-required-message="Please choose a username." />
+            <p class="pf-hint">You will log in with this name. It is also shown as the shop name.</p>
+            <p class="pf-field-error" aria-live="polite"></p>
+          </div>
 
+          <div class="pf-field">
+            <label class="pf-label" for="signup-phone">Phone <span class="pf-required" aria-hidden="true">*</span></label>
+            <input class="pf-input" id="signup-phone" name="memberPhone" type="tel" autocomplete="tel" inputmode="tel"
+              value="<%= values.memberPhone || '' %>" placeholder="010-0000-0000" required data-required-message="Please enter a phone number." />
+            <p class="pf-field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="pf-field">
+            <label class="pf-label" for="signup-password">Password <span class="pf-required" aria-hidden="true">*</span></label>
+            <div class="pf-input-wrap">
+              <input class="pf-input" id="signup-password" name="memberPassword" type="password" autocomplete="new-password"
+                required data-required-message="Please choose a password." />
+              <button type="button" class="pf-input-action" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <p class="pf-field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="pf-field">
+            <label class="pf-label" for="signup-confirm">Repeat password <span class="pf-required" aria-hidden="true">*</span></label>
+            <div class="pf-input-wrap">
+              <input class="pf-input" id="signup-confirm" type="password" autocomplete="new-password"
+                required data-required-message="Please repeat the password." data-match="signup-password" data-match-message="Passwords do not match." />
+              <button type="button" class="pf-input-action" data-toggle-password="signup-confirm" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <p class="pf-field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="pf-field pf-form-grid-full">
+            <label class="pf-label" for="signup-address">Address</label>
+            <input class="pf-input" id="signup-address" name="memberAddress" type="text" autocomplete="street-address"
+              value="<%= values.memberAddress || '' %>" placeholder="Salon address (optional)" />
+          </div>
+
+          <div class="pf-field pf-form-grid-full">
+            <span class="pf-label" id="signup-image-label">Shop photo <span class="pf-required" aria-hidden="true">*</span></span>
+            <input
+              class="pf-sr-only pf-upload-input"
+              id="signup-image"
+              name="memberImage"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-labelledby="signup-image-label"
+              required
+              data-required-message="Please add a shop photo."
+              data-image-input
+            />
+            <label class="pf-upload" for="signup-image">
+              <img class="pf-upload-preview" alt="" hidden />
+              <span class="pf-upload-empty">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-5-5-8.5 9"/></svg>
+                <span><b>Choose a photo</b><br />JPEG, PNG or WebP, up to 5 MB</span>
+              </span>
+              <span class="pf-upload-change">Change photo</span>
+            </label>
+            <p class="pf-field-error" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <button class="pf-btn pf-btn--primary pf-btn--block pf-auth-submit" type="submit"><span>Create account</span></button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script src="/js/auth.js"></script>
 <%- include('includes/footer') %>

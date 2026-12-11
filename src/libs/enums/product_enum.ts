@@ -20,3 +20,22 @@ export enum ProductTarget {
   CAT = "CAT",
   ALL = "ALL",
 }
+
+// GET /product/all: standart sahifa hajmi, maksimal limit va qidiruv matnining maksimal uzunligi.
+export const PRODUCT_LIST_DEFAULT_LIMIT = 8;
+export const PRODUCT_LIST_MAX_LIMIT = 50;
+export const PRODUCT_SEARCH_MAX_LENGTH = 50;
+
+// Kam qolgan mahsulot: productLeftCount shu sondan oshmasa admin dashboard'da va mahsulotlar sahifasida ogohlantiriladi.
+export const LOW_STOCK_THRESHOLD = 3;
+// Dashboard'dagi "Low stock" ro'yxatining maksimal uzunligi.
+export const LOW_STOCK_LIST_LIMIT = 8;
+
+// GET /product/all: saralash mumkin bo'lgan maydonlar (birinchisi — standart).
+// productPrice o'suvchi (arzondan qimmatga), qolganlari kamayuvchi (yangisi / ko'p ko'rilgani tepada).
+export const PRODUCT_SORT_FIELDS = [
+  "createdAt",
+  "productPrice",
+  "productViews",
+] as const;
+export type ProductSortField = (typeof PRODUCT_SORT_FIELDS)[number];

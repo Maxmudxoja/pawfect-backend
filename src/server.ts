@@ -9,6 +9,8 @@ dotenv.config();
 import mongoose from "mongoose";
 // app.ts dan tayyor sozlangan express app olinadi (middleware, session, router hammasi o'sha yerda).
 import app from "./app";
+// Avtomatik ishlar (cron): faqat MongoDB ulangandan keyin boshlanadi.
+import { startJobs } from "./jobs";
 
 // mongoose MONGO_URL orqali MongoDB ga ulanadi (Promise qaytaradi).
 mongoose
@@ -16,6 +18,8 @@ mongoose
   .then((data) => {
     // Ulanish muvaffaqiyatli bo'lsa, server PORT da (bo'lmasa 3003 da) so'rovlarni tinglay boshlaydi.
     console.log(`MongoDB connection was succeessful`);
+    // Cron ishlari bazaga murojaat qiladi, shuning uchun ulanishdan keyin. CRON_ENABLED=false bo'lsa o'chiq.
+    startJobs();
     const PORT = process.env.PORT ?? 3003;
     app.listen(PORT, function () {
       console.info(`The server is running successfully  on port : ${PORT}`);

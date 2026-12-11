@@ -39,17 +39,21 @@ export interface LoginInput {
   memberPassword: string;
 }
 
-// Member yangilashda keladigan ma'lumot: _id dan tashqari hamma maydon ixtiyoriy (faqat kelganlari yangilanadi).
+// User o'z profilini yangilashda (POST /member/update) qabul qilinadigan maydonlar — hammasi ixtiyoriy, faqat kelganlari yangilanadi.
+// memberPassword, memberType, memberStatus, memberPoints, _id bu yerda YO'Q: ular body'da kelsa ham tashlanadi.
+// memberImage faqat multer (req.file) dan olinadi.
 export interface MemberUpdateInput {
-  _id: ObjectId;
-
-  memberStatus?: MemberStatus;
   memberNick?: string;
   memberPhone?: string;
-  memberPassword?: string;
   memberAddress?: string;
   memberDesc?: string;
   memberImage?: string;
+}
+
+// Admin panel (POST /admin/user/edit): faqat user statusini o'zgartirish. Boshqa maydonlar qabul qilinmaydi.
+export interface AdminMemberUpdateInput {
+  _id: string;
+  memberStatus: MemberStatus.ACTIVE | MemberStatus.BLOCK;
 }
 
 // SPA uchun kengaytirilgan Request: verifyAuth/retrieveAuth req.member ni qo'shadi,
