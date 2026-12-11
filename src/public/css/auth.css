@@ -147,15 +147,6 @@
   min-height: 50px;
 }
 
-.pf-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-}
-.pf-form-grid-full {
-  grid-column: 1 / -1;
-}
-
 /* Rasm tanlash maydoni + preview. */
 .pf-upload {
   position: relative;
@@ -256,9 +247,6 @@
   }
 }
 @media (max-width: 560px) {
-  .pf-form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .pf-auth-title {
     font-size: 26px;
   }

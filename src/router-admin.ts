@@ -15,12 +15,12 @@ routerAdmin.use(adminToastMiddleware);
 
 /** Restaurants**/
 
-// routerAdmin objectiga GET /admin/ kelsa goHome "home" EJS sahifasini render qiladi.
+// routerAdmin objectiga GET /admin/ kelsa goHome: login qilingan SHOP uchun "dashboard", aks holda "home" EJS sahifasini render qiladi.
 routerAdmin.get(`/`, restaurantController.goHome);
 
 // GET /admin/login kelsa getLogin "login" sahifasini ko'rsatadi.
 // POST /admin/login kelsa processLogin req.body dan login ma'lumotini tekshiradi, userni req.session.member ga saqlaydi
-// va /admin/product/all ga redirect qiladi. Xato bo'lsa login sahifasi xato kodi va xato toast bilan qayta ko'rsatiladi.
+// va /admin (dashboard) ga redirect qiladi. Xato bo'lsa login sahifasi xato kodi va xato toast bilan qayta ko'rsatiladi.
 routerAdmin
   .get(`/login`, restaurantController.getLogin)
   .post(`/login`, restaurantController.processLogin);
@@ -28,7 +28,7 @@ routerAdmin
 // GET /admin/signup kelsa getSignup "signup" sahifasini ko'rsatadi.
 // POST /admin/signup kelsa avval makeUploader("members") multer "memberImage" faylini ./uploads/members ga saqlab req.file ga qo'yadi,
 // keyin processSignup rasm majburiyligini tekshiradi, body whitelist qilinadi, memberType = SHOP bilan admin yaratadi,
-// sessionga saqlaydi va /admin/product/all ga redirect qiladi.
+// sessionga saqlaydi va /admin (dashboard) ga redirect qiladi.
 routerAdmin
   .get(`/signup`, restaurantController.getSignup)
   .post(
@@ -46,7 +46,7 @@ routerAdmin.get(`/check-me`, restaurantController.checkAuthsession);
 
 // GET /admin/product/all kelsa avval verifyRestaurant middleware ishlaydi: session'dagi member RESTAURANT turida ekanini tekshiradi,
 // to'g'ri bo'lsa req.member ga yozib next() qiladi, aks holda sahifa so'rovini /admin/login ga (toast bilan) yuboradi, axios so'roviga 401 JSON qaytaradi.
-// Keyin getAllProducts barcha mahsulotlarni olib "products" EJS sahifasida render qiladi.
+// Keyin getAllProducts o'chirilmagan (DELETE emas) mahsulotlarni olib "products" EJS sahifasida render qiladi.
 routerAdmin.get(
   `/product/all`,
   restaurantController.verifyRestaurant,
@@ -55,7 +55,7 @@ routerAdmin.get(
 // POST /admin/product/create kelsa: 1) verifyRestaurant restoranni tekshiradi,
 // 2) makeUploader("products") multer "productImages" dan 5 tagacha rasmni ./uploads/products ga saqlab req.files ga qo'yadi,
 // 3) createNewProduct req.body dan faqat ruxsat etilgan maydonlarni oladi (whitelist + tekshiruv), rasm yo'llarini qo'shib
-//    yangi mahsulot yaratadi va toast bilan product/all ga redirect qiladi.
+//    yangi mahsulot yaratadi va JSON qaytaradi: 201 { data } yoki xato { code, message } (sahifa axios FormData bilan yuboradi).
 routerAdmin.post(
   "/product/create",
   restaurantController.verifyRestaurant,

@@ -1,5 +1,5 @@
 // ADMIN TOAST: redirect'dan keyin sahifada ko'rsatiladigan qisqa xabar (alert() o'rniga).
-// Server URL'ga faqat KALIT qo'yadi (?toast=PRODUCT_CREATED yoki ?toast=NOT_AUTHENTICATED), matnni emas.
+// Server URL'ga faqat KALIT qo'yadi (?toast=SIGNED_OUT yoki ?toast=NOT_AUTHENTICATED), matnni emas.
 // Kalit shu fayldagi oq ro'yxatdan (muvaffaqiyat kalitlari + Message enum kalitlari) olinadi; noma'lum kalit e'tiborsiz qoladi,
 // shuning uchun URL orqali ixtiyoriy matn yoki HTML ko'rsatib bo'lmaydi. Matn EJS'da <%= %> bilan (escape) chiqadi.
 import { NextFunction, Request, Response } from "express";
@@ -14,7 +14,6 @@ export interface AdminToast {
 
 // Muvaffaqiyat xabarlari (server redirect qiladigan joylar uchun).
 const SUCCESS_TOASTS: Record<string, string> = {
-  PRODUCT_CREATED: "Product created",
   SIGNED_OUT: "Signed out",
 };
 
@@ -36,7 +35,7 @@ export function toastKeyOf(message: string): string {
   return key ?? "SOMETHING_WENT_WRONG";
 }
 
-// Redirect manzili + toast kaliti: withToast("/admin", "PRODUCT_CREATED") -> "/admin?toast=PRODUCT_CREATED".
+// Redirect manzili + toast kaliti: withToast("/admin", "SIGNED_OUT") -> "/admin?toast=SIGNED_OUT".
 export function withToast(path: string, key: string): string {
   return `${path}?toast=${encodeURIComponent(key)}`;
 }

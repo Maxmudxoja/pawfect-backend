@@ -125,9 +125,12 @@ class ProductService {
 
   /**SSR*/
 
-  // Admin panel: statusidan qat'i nazar barcha mahsulotlar.
+  // Admin panel: o'chirilganlardan (DELETE — soft delete) tashqari barcha mahsulotlar (PROCESS va PAUSE), yangisi tepada.
   public async getAllProducts(): Promise<Product[]> {
-    const result = await this.productModel.find().exec();
+    const result = await this.productModel
+      .find({ productStatus: { $ne: ProductStatus.DELETE } })
+      .sort({ createdAt: -1 })
+      .exec();
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 

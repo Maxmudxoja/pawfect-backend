@@ -12,6 +12,7 @@ import {
 } from "../libs/types/product";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
 import {
+  LOW_STOCK_THRESHOLD,
   PRODUCT_LIST_DEFAULT_LIMIT,
   PRODUCT_LIST_MAX_LIMIT,
   PRODUCT_SEARCH_MAX_LENGTH,
@@ -91,14 +92,17 @@ productController.getProduct = async (
 };
 
 /**SSR*/
-// GET /admin/product/all -> barcha mahsulotlarni "products" EJS sahifasiga beradi.
+// GET /admin/product/all -> o'chirilmagan (DELETE emas) barcha mahsulotlarni "products" EJS sahifasiga beradi.
 productController.getAllProducts = async (req: Request, res: Response) => {
   try {
     console.log("Get all products");
 
     const data = await productService.getAllProducts();
 
-    res.render("products", { products: data });
+    res.render("products", {
+      products: data,
+      lowStockThreshold: LOW_STOCK_THRESHOLD,
+    });
   } catch (err) {
     console.log("Error get all products ", err);
     // Sahifa ochilmadi -> dashboard'ga xato toast bilan qaytariladi.
@@ -108,9 +112,10 @@ productController.getAllProducts = async (req: Request, res: Response) => {
   }
 };
 
-// POST /admin/product/create -> rasm bo'lmasa xato. Body WHITELIST qilinadi (pickProductInput): faqat ruxsat etilgan maydonlar,
-// narx va soni butun son >= 0, enum'lar tekshiriladi. multer'dan kelgan req.files yo'llari productImages ga yoziladi
-// (\\ ni / ga almashtiradi - Windows yo'llari uchun), mahsulot yaratadi va "Product created" toast bilan product/all ga redirect qiladi (xatoda — xato toast bilan).
+// POST /admin/product/create (axios FormData) -> JSON. Rasm bo'lmasa 400 IMAGE_REQUIRED. Body WHITELIST qilinadi (pickProductInput):
+// faqat ruxsat etilgan maydonlar, narx va soni butun son >= 0, enum'lar tekshiriladi. multer'dan kelgan req.files yo'llari
+// productImages ga yoziladi (\\ ni / ga almashtiradi - Windows yo'llari uchun).
+// Javob: 201 { data: product } yoki xato { code, message }; xatoda yuklangan rasmlar o'chiriladi.
 productController.createNewProduct = async (
   req: AdminRequest,
   res: Response,
@@ -119,23 +124,20 @@ productController.createNewProduct = async (
     console.log("Create new product");
 
     if (!req.files?.length)
-      throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATED_FAILED);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.IMAGE_REQUIRED);
 
     const data = pickProductInput(req.body, true) as ProductInput;
     data.productImages = req.files?.map((ele) => {
       return ele.path.replace(/\\/g, "/");
     });
 
-    await productService.createNewProduct(data);
-    res.redirect(withToast("/admin/product/all", "PRODUCT_CREATED"));
+    const result = await productService.createNewProduct(data);
+    res.status(HttpCode.CREATED).json({ data: result });
   } catch (err) {
     console.log("Error create new product ", err);
     removeUploadedFiles(req); // so'rov bajarilmadi -> yuklangan rasm(lar) o'chiriladi
-
-    // Xato toast bilan mahsulotlar sahifasiga qaytariladi (faqat o'zimizning Errors xabarlari).
-    const message =
-      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-    res.redirect(withToast("/admin/product/all", toastKeyOf(message)));
+    if (err instanceof Errors) res.status(err.code).json(err);
+    else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
 

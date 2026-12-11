@@ -1,366 +1,431 @@
-.products-container {
-  position: relative;
-  width: auto;
-  height: auto;
-  min-height: 100%;
+/* ADMIN MAHSULOTLAR (views/products.ejs). Jadval, qidiruv, switch va o'ng panel (drawer) stillari.
+   .pf-toolbar, .pf-search, .pf-table, .pf-switch — users sahifasi ham ishlatadi. */
+
+/* ---- Qidiruv paneli ---- */
+.pf-toolbar {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  background: linear-gradient(-45deg, #110303bf, #e37813, #011c1aba, #968383);
+  gap: 12px 16px;
+  margin-bottom: 16px;
 }
-
-.products-container a {
-  text-decoration: none;
-  color: #000000;
+.pf-search {
+  position: relative;
+  flex: 0 1 360px;
 }
-
-.products-container .nav-item a {
-  color: #e3c08d;
-}
-
-.products-container .nav-item a.disabled {
-  color: #898071;
-}
-
-.products-container .navigation-menu {
+.pf-search svg {
   position: absolute;
-  z-index: 10000;
-  top: 1%;
-  color: #efefee;
-  font-size: 40px;
-  font-family: monospace;
+  left: 13px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.pf-search .pf-input {
+  padding-left: 40px;
+}
+.pf-toolbar-note {
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
-.products-container .restaurant-menu-frame {
-  position: relative;
-  padding-bottom: 80px;
+/* ---- Jadval ---- */
+.pf-table-card {
+  overflow-x: auto;
+}
+.pf-table {
   width: 100%;
-  height: auto;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.products-container .restaurant-menu-frame .board {
-  position: relative;
-  margin-top: 100px;
-  width: 1320px;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.products-container .board .dishes-table {
-  position: relative;
-  width: 100%;
-  height: auto;
-  margin-top: 30px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.products-container .board .dish-container {
-  position: relative;
-  margin-top: 20px;
-  width: 100%;
-  height: auto;
-
-  display: none;
-  flex-direction: column;
-  align-items: center;
-}
-
-.products-container .new-dish-txt {
-  font-family: "Source Serif Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 30px;
-  line-height: 25px;
-  color: #ffffff;
-}
-
-.products-container .long-input {
-  position: relative;
-  margin-top: 25px;
-  width: 100%;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.products-container .long-input label {
-  font-family: "Source Serif Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 16px;
-  line-height: 25px;
-  color: #ffffff;
-}
-
-.products-container .long-input input {
-  position: relative;
-  margin-top: 10px;
-  padding-left: 20px;
-  width: 100%;
-  height: 54px;
-  border: none;
-  background: #f7f7f7;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  border-radius: 5px;
-  font-family: "GT Walsheim Pro";
-  font-style: normal;
-  font-weight: 400;
+  border-collapse: collapse;
   font-size: 15px;
-  line-height: 26px;
-  color: #4f547b;
 }
-
-.products-container .long-input textarea {
-  position: relative;
-  margin-top: 10px;
-  padding: 20px;
-  width: 100%;
-  height: 200px;
-  border: none;
-  background: #f7f7f7;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  border-radius: 5px;
-  font-family: "GT Walsheim Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 15px;
-  line-height: 26px;
-  color: #4f547b;
+.pf-table th {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #fdfaf6;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+  white-space: nowrap;
 }
-
-.products-container .half-input select {
-  position: relative;
-  margin-top: 10px;
-  padding: 0px 20px;
-  width: 100%;
-  height: 55px;
-  display: flex;
-  border: none;
-  background: #f7f7f7;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  border-radius: 5px;
-  font-family: "GT Walsheim Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 15px;
-  line-height: 26px;
-  color: #4f547b;
+.pf-table th:first-child {
+  border-top-left-radius: var(--radius-lg);
 }
-
-.products-container select:focus {
-  min-width: 100%;
-  width: auto;
+.pf-table th:last-child {
+  border-top-right-radius: var(--radius-lg);
 }
-
-.products-container .long-input select {
-  position: relative;
-  margin-top: 10px;
-  padding: 0px 20px;
-  width: 100%;
-  height: 55px;
-  display: flex;
-  border: none;
-  background: #f7f7f7;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  border-radius: 5px;
-  font-family: "GT Walsheim Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 15px;
-  line-height: 26px;
-  color: #4f547b;
-}
-
-.products-container .dish-container .half-input-frame {
-  position: relative;
-  margin-top: 25px;
-  width: 100%;
-  height: auto;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-}
-
-.products-container .half-input-frame .half-input {
-  position: relative;
-  width: 49%;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.products-container .half-input label {
-  font-family: "Source Serif Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 16px;
-  line-height: 25px;
-  color: #ffffff;
-}
-
-.products-container .half-input input {
-  position: relative;
-  margin-top: 10px;
-  padding-left: 20px;
-  width: 100%;
-  height: 54px;
-  border: none;
-  background: #f7f7f7;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  border-radius: 5px;
-}
-
-.products-container .media-frame {
-  position: relative;
-  margin-top: 10px;
-  width: 100%;
-  height: 250px;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-}
-
-.products-container .media-frame .upload-img-box {
-  position: relative;
-  width: 19%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.products-container .upload-img-box img {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: 10px;
-}
-
-.products-container .img-frame {
-  position: relative;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.products-container .img-frame label {
-  margin-top: 30px;
-  font-family: "Source Serif Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 16px;
-  line-height: 25px;
-  color: #ffffff;
-}
-
-.products-container #file {
-  opacity: 0;
-  border: none;
-  border-radius: 10px;
-  background: grey;
-  position: absolute;
-  left: 0px;
-  width: 100%;
-  top: 0px;
-  height: 100%;
-  cursor: pointer;
-}
-
-.products-container .operation-buttons {
-  margin-top: 20px;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.products-container .spec-select {
-  position: relative;
-  padding: 0px 7px;
-  height: 27px;
-  background: #ffffff;
-  border: 1px solid #dddddd;
-  border-radius: 8px;
-  font-family: "GT Walsheim Pro";
-  font-style: normal;
-  font-weight: 400;
-  font-size: 15px;
-  line-height: 26px;
-  color: #4f547b;
-}
-
-.products-container table td,
-table th {
-  text-align: center;
+.pf-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
+.pf-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.pf-table tbody tr {
+  transition: background-color 0.2s;
+}
+.pf-table tbody tr:hover {
+  background: #fffaf6;
+}
+.pf-table .is-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pf-table .is-actions {
+  width: 1%;
+  text-align: right;
+}
+.pf-table-empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+.pf-table-empty[hidden] {
+  display: none;
+}
+.pf-table-empty-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
 
-.products-container .switch {
+/* Mahsulot katagi: rasm + nom + brend. */
+.pf-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+}
+.pf-thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--sidebar)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c9ad95'%3E%3Cellipse cx='6' cy='9.5' rx='2' ry='2.6'/%3E%3Cellipse cx='10' cy='6' rx='2' ry='2.6'/%3E%3Cellipse cx='14.5' cy='6' rx='2' ry='2.6'/%3E%3Cellipse cx='18.4' cy='9.6' rx='2' ry='2.6'/%3E%3Cpath d='M12.2 11.2c2.9 0 5.6 3.4 5.6 5.9 0 1.9-1.6 2.6-3 2.3-1-.2-1.7-.7-2.6-.7s-1.6.5-2.6.7c-1.4.3-3-.4-3-2.3 0-2.5 2.7-5.9 5.6-5.9z'/%3E%3C/svg%3E")
+    center / 22px no-repeat;
+}
+.pf-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-product-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pf-product-name {
+  font-weight: 600;
+}
+.pf-product-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Ombor: kam qolgan bo'lsa ogohlantirish. */
+.pf-stock-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pf-stock-count.is-low {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--checked-in-bg);
+  color: var(--checked-in-fg);
+  font-weight: 600;
+}
+.pf-stock-count svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- Switch (sotuvda / to'xtatilgan, ACTIVE / BLOCK) ---- */
+.pf-status-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pf-switch {
   position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 20px;
-}
-
-.products-container .switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.products-container .slider {
-  position: absolute;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #9a8778; /* o'chiq holat: oq fonda 3.4:1 (UI elementi uchun ≥ 3:1) */
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  -webkit-transition: 0.4s;
-  transition: 0.4s;
+  transition: background-color 0.25s var(--ease);
 }
-
-.products-container .slider:before {
-  position: absolute;
+.pf-switch::after {
   content: "";
-  height: 14px;
-  width: 14px;
-  left: 6px;
-  bottom: 3.5px;
-  background-color: white;
-  -webkit-transition: 0.4s;
-  transition: 0.4s;
-}
-
-.products-container input:checked + .slider {
-  background-color: #2196f3;
-}
-
-.products-container input:focus + .slider {
-  box-shadow: 0 0 1px #2196f3;
-}
-
-.products-container input:checked + .slider:before {
-  -webkit-transform: translateX(26px);
-  -ms-transform: translateX(26px);
-  transform: translateX(26px);
-}
-
-.products-container .slider.round {
-  border-radius: 34px;
-}
-
-.products-container .slider.round:before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(74, 52, 38, 0.3);
+  transition: transform 0.25s var(--ease);
+}
+.pf-switch[aria-checked="true"] {
+  background: #4f8a4a;
+}
+.pf-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+.pf-switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.pf-switch:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---- O'ng panel (drawer) ---- */
+.pf-drawer-backdrop {
+  place-items: stretch end;
+  padding: 0;
+}
+.pf-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100vw);
+  height: 100%;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.pf-drawer-head,
+.pf-drawer-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 24px;
+}
+.pf-drawer-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.pf-drawer-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+.pf-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 24px 8px;
+}
+
+/* Rasmlar: oldindan ko'rish katakchalari + qo'shish tugmasi. */
+.pf-images-field {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pf-images-field legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.pf-images {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.pf-images:empty {
+  display: none;
+}
+.pf-image {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.pf-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-image-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(74, 52, 38, 0.78);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pf-image-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.pf-image-remove svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.pf-image-remove:hover {
+  color: var(--accent-text);
+}
+.pf-image-remove:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.pf-image-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 64px;
+  border: 1.5px dashed #dcc6b1;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.pf-image-add:hover {
+  border-color: var(--primary);
+  background: #fffaf7;
+}
+.pf-image-add[hidden] {
+  display: none;
+}
+.pf-upload-input:focus-visible + .pf-image-add {
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.pf-images-field.is-invalid .pf-image-add {
+  border-color: var(--primary-dark);
+}
+.pf-images-field.is-invalid .pf-field-error {
+  display: block;
+}
+.pf-image-add svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Status tanlash (segment). */
+.pf-segment {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--sidebar);
+  align-self: flex-start;
+}
+.pf-segment label {
+  position: relative;
+}
+.pf-segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.pf-segment span {
+  display: block;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-muted);
+  transition: background-color 0.2s, color 0.2s;
+}
+.pf-segment input:checked + span {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.pf-segment input:focus-visible + span {
+  box-shadow: var(--focus);
+}
+
+/* Yangi qo'shilgan / o'chirilayotgan qator. */
+.pf-table tr.is-new {
+  background: #fff6ef;
+}
+
+@media (max-width: 560px) {
+  .pf-images {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pf-drawer-head,
+  .pf-drawer-foot,
+  .pf-drawer-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-drawer-backdrop.is-open .pf-drawer {
+    animation: pf-drawer-in 0.35s var(--ease) both;
+  }
+  .pf-table tr.is-new {
+    animation: pf-row-flash 2.4s ease-out both;
+  }
+}
+@keyframes pf-drawer-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes pf-row-flash {
+  from {
+    background: var(--primary-tint);
+  }
+  to {
+    background: transparent;
+  }
 }

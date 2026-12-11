@@ -380,6 +380,21 @@ textarea {
   stroke-linejoin: round;
 }
 
+/* Ikki ustunli forma (signup, yangi mahsulot paneli); tor ekranda bitta ustun. */
+.pf-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.pf-form-grid-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 560px) {
+  .pf-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ============ 6. KARTOCHKA VA STATUS PILL ============ */
 .pf-card {
   background: var(--surface);
