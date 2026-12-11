@@ -164,7 +164,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | GET | `/product/all` | none | Products on sale. All query params optional: `page` (default 1), `limit` (1–50, default 8), `order` (`createdAt` newest first, default; `productViews` most viewed first; `productPrice` cheapest first), `productCollection`, `productTarget` (`DOG` / `CAT` also include `ALL` products), `search` (product name, up to 50 chars). Invalid values return 400 |
 | GET | `/product/:id` | optional | Product detail, counts views for logged-in users |
 | POST | `/order/create` | user | Create an order from `[{ productId, itemQuantity }]` |
-| GET | `/order/all` | user | My orders |
+| GET | `/order/all` | user | My orders (`orderStatus`, `page`, `limit` 1–50; invalid values return 400) |
 | POST | `/order/update` | user | Change my order status (pay, cancel, finish) |
 | POST | `/pet/create` | user | Add a pet (multipart `petImage`) |
 | GET | `/pet/my` | user | My pets |

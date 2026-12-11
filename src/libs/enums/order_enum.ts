@@ -26,3 +26,7 @@ export const ORDER_ITEM_MAX_QUANTITY = 99;
 
 // Bitta buyurtmadagi har xil mahsulotlar (qatorlar) maksimal soni.
 export const ORDER_MAX_LINES = 20;
+
+// GET /order/all: standart sahifa hajmi va maksimal limit.
+export const ORDER_LIST_DEFAULT_LIMIT = 10;
+export const ORDER_LIST_MAX_LIMIT = 50;

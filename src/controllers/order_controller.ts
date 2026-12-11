@@ -9,7 +9,13 @@ import {
   OrderItemInput,
   OrderUpdateInput,
 } from "../libs/types/order";
-import { ORDER_MAX_LINES, OrderStatus } from "../libs/enums/order_enum";
+import {
+  ORDER_LIST_DEFAULT_LIMIT,
+  ORDER_LIST_MAX_LIMIT,
+  ORDER_MAX_LINES,
+  OrderStatus,
+} from "../libs/enums/order_enum";
+import { parsePositiveIntQuery } from "../libs/utils/queryParams";
 
 const orderController: T = {};
 
@@ -40,14 +46,19 @@ orderController.createOrder = async (req: ExtendedRequest, res: Response) => {
 };
 
 // GET /order/all?orderStatus=&page=&limit= -> userning buyurtmalari (orderItems, productData bilan).
-// orderStatus ixtiyoriy, OrderStatus enum'ida bo'lmasa 400. page/limit noto'g'ri yoki yo'q bo'lsa default 1/10, limit max 50.
+// orderStatus ixtiyoriy, OrderStatus enum'ida bo'lmasa 400. page/limit berilmasa default 1/10;
+// yuborilgan qiymat butun son emas yoki chegaradan tashqarida (page >= 1, limit 1..50) bo'lsa 400 INVALID_QUERY.
 orderController.getMyOrders = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("getMyOrders");
     const { page, limit, orderStatus } = req.query;
     const inquiry: OrderInquiry = {
-      page: toPositiveInt(page, 1),
-      limit: Math.min(toPositiveInt(limit, 10), 50),
+      page: parsePositiveIntQuery(page, 1),
+      limit: parsePositiveIntQuery(
+        limit,
+        ORDER_LIST_DEFAULT_LIMIT,
+        ORDER_LIST_MAX_LIMIT,
+      ),
     };
 
     if (orderStatus !== undefined) {
@@ -88,11 +99,5 @@ orderController.updateOrder = async (req: ExtendedRequest, res: Response) => {
     else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
-
-// Query qiymatini musbat butun songa o'giradi: berilmasa yoki noto'g'ri bo'lsa default qaytaradi.
-function toPositiveInt(value: any, defaultValue: number): number {
-  const num = Number(value);
-  return Number.isInteger(num) && num >= 1 ? num : defaultValue;
-}
 
 export default orderController;
