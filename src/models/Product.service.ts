@@ -74,6 +74,9 @@ class ProductService {
     memberId: ObjectId | null,
     id: string,
   ): Promise<Product> {
+    // Noto'g'ri formatdagi id (masalan "abc") ObjectId ga o'girilmaydi — 500 emas, 404 qaytariladi.
+    if (typeof id !== "string" || !mongoose.isValidObjectId(id))
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     const productId = shapeIntoMongooseObjectId(id);
     let result = await this.productModel
       .findOne({
