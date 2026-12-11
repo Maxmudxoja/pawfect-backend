@@ -180,7 +180,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | GET | `/pet/my` | user | My pets |
 | GET | `/pet/:id` | user | Pet detail |
 | POST | `/pet/update` | user | Update a pet |
-| POST | `/pet/delete` | user | Soft delete a pet |
+| POST | `/pet/delete` | user | Soft delete a pet. 409 if it still has upcoming `BOOKED` / `CHECKED_IN` bookings (cancel them first); past bookings do not block |
 | POST | `/pet/vaccination/add` | user | Add a vaccination record |
 | GET | `/service/all` | none | Grooming services |
 | GET | `/service/:id` | optional | Service detail |

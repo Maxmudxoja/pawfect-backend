@@ -24,6 +24,12 @@ export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   [BookingStatus.NO_SHOW]: [],
 };
 
+// Hali yakunlanmagan (aktiv) statuslar: BOOKING_TRANSITIONS da keyingi o'tishi bor bo'lganlar (hozir BOOKED, CHECKED_IN).
+// Jadval o'zgarsa ro'yxat avtomatik moslashadi.
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = (
+  Object.keys(BOOKING_TRANSITIONS) as BookingStatus[]
+).filter((status) => BOOKING_TRANSITIONS[status].length > 0);
+
 // Jadval qadami: hamma vaqtlar 30 daqiqalik bo'laklarga bo'linadi (10:00, 10:30, 11:00 ...).
 export const SLOT_MINUTES = 30;
 

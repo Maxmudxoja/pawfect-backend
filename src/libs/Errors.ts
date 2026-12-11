@@ -78,6 +78,7 @@ export enum Message {
 
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",
+  PET_HAS_UPCOMING_BOOKINGS = "This pet has upcoming bookings. Cancel them first.",
   NOTIFICATION_NOT_FOUND = "Notification not found !",
   INVALID_DATE = "Invalid date !",
   VACCINE_NAME_REQUIRED = "Vaccine name is required !",
