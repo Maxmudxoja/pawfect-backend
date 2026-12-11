@@ -11,33 +11,54 @@ import {
 } from "../libs/types/product";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
 import {
+  PRODUCT_LIST_DEFAULT_LIMIT,
+  PRODUCT_LIST_MAX_LIMIT,
+  PRODUCT_SEARCH_MAX_LENGTH,
+  PRODUCT_SORT_FIELDS,
   ProductCollection,
   ProductStatus,
   ProductTarget,
 } from "../libs/enums/product_enum";
+import {
+  parseEnumQuery,
+  parsePositiveIntQuery,
+  parseSearchQuery,
+} from "../libs/utils/queryParams";
 import { ObjectId } from "mongoose";
 const productService = new ProductService();
 const productController: T = {};
 
 /**SPA*/
 
-// GET /product/all -> req.query (page, limit, order, productCollection, search) dan ProductInquiry tuzadi.
-// query string bo'lgani uchun Number()/String() bilan turiga o'giriladi. Natija JSON.
+// GET /product/all?page=&limit=&order=&productCollection=&productTarget=&search= -> sotuvdagi mahsulotlar (JSON).
+// Parametr berilmasa standart: page 1, limit 8, order createdAt, filtr va qidiruv yo'q (frontend parametrsiz chaqira oladi).
+// Noto'g'ri qiymat yuborilsa 400 INVALID_QUERY: page/limit butun son emas yoki chegaradan tashqarida (limit 1..50),
+// order ruxsat etilgan maydon emas, productCollection / productTarget enum'da yo'q, search 50 belgidan uzun.
 productController.getProducts = async (req: Request, res: Response) => {
   try {
     console.log("getProducts");
 
-    const { page, limit, order, productCollection, search } = req.query;
+    const { page, limit, order, productCollection, productTarget, search } =
+      req.query;
     const inquiry: ProductInquiry = {
-      order: String(order),
-      page: Number(page),
-      limit: Number(limit),
+      order: parseEnumQuery(order, PRODUCT_SORT_FIELDS) ?? PRODUCT_SORT_FIELDS[0],
+      page: parsePositiveIntQuery(page, 1),
+      limit: parsePositiveIntQuery(
+        limit,
+        PRODUCT_LIST_DEFAULT_LIMIT,
+        PRODUCT_LIST_MAX_LIMIT,
+      ),
     };
 
-    if (productCollection) {
-      inquiry.productCollection = productCollection as ProductCollection;
-    }
-    if (search) inquiry.search = String(search);
+    const collection = parseEnumQuery(
+      productCollection,
+      Object.values(ProductCollection),
+    );
+    if (collection) inquiry.productCollection = collection;
+    const target = parseEnumQuery(productTarget, Object.values(ProductTarget));
+    if (target) inquiry.productTarget = target;
+    const searchText = parseSearchQuery(search, PRODUCT_SEARCH_MAX_LENGTH);
+    if (searchText) inquiry.search = searchText;
 
     const result = await productService.getProducts(inquiry);
 

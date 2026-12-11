@@ -57,8 +57,8 @@ router.get("/member/top-users", memberController.getTopUsers);
 
 /** Product */
 
-// GET /product/all kelsa getProducts ishga tushadi: req.query dan page, limit, order, productCollection, search ni olib
-// filter (inquiry) tuzadi va productService orqali mahsulotlar ro'yxatini qaytaradi. Login kerak emas.
+// GET /product/all kelsa getProducts ishga tushadi: req.query dan page, limit, order, productCollection, productTarget, search ni
+// tekshirib (berilmasa standart, noto'g'ri bo'lsa 400) filter (inquiry) tuzadi va mahsulotlar ro'yxatini qaytaradi. Login kerak emas.
 router.get("/product/all", productController.getProducts);
 
 // GET /product/:id kelsa avval retrieveAuth ishlaydi: token bo'lsa req.member ga userni yozadi, bo'lmasa ham davom etadi (login ixtiyoriy).

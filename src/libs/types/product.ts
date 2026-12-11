@@ -3,6 +3,7 @@ import { ObjectId } from "mongoose";
 import {
   ProductCollection,
   ProductStatus,
+  ProductSortField,
   ProductTarget,
 } from "../enums/product_enum";
 
@@ -55,7 +56,7 @@ export interface ProductUpdateInput {
 
 // getProducts uchun req.query dan tuziladigan filter.
 export interface ProductInquiry {
-  order: string;
+  order: ProductSortField;
   page: number;
   limit: number;
   productCollection?: ProductCollection;

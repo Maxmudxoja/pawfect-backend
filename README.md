@@ -14,7 +14,7 @@ Pawfect는 반려동물 용품 쇼핑몰과 미용 예약을 하나로 묶은 �
 ## Features
 
 **Shop**
-- Product catalog with paging, search and filter by collection (`FOOD`, `SNACK`, `TOY`, `CARE`, `ACCESSORY`) and target (`DOG`, `CAT`, `ALL`)
+- Product catalog with paging, sorting, name search and filters by collection (`FOOD`, `SNACK`, `TOY`, `CARE`, `ACCESSORY`) and target (`DOG`, `CAT`, `ALL`)
 - Orders where the server calculates prices and totals (free delivery from 50,000 won, otherwise a 3,000 won fee)
 - Payment (`PAUSE` → `PROCESS`) decrements stock atomically and adds a member point exactly once
 - Admin pages (EJS) for products, the daily grooming schedule and users
@@ -161,7 +161,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | GET | `/member/detail` | user | My profile |
 | POST | `/member/update` | user | Update my profile (multipart `memberImage`) |
 | GET | `/member/top-users` | none | Most active users |
-| GET | `/product/all` | none | Products (`page`, `limit`, `order`, `productCollection`, `search`) |
+| GET | `/product/all` | none | Products on sale. All query params optional: `page` (default 1), `limit` (1–50, default 8), `order` (`createdAt` newest first, default; `productViews` most viewed first; `productPrice` cheapest first), `productCollection`, `productTarget` (`DOG` / `CAT` also include `ALL` products), `search` (product name, up to 50 chars). Invalid values return 400 |
 | GET | `/product/:id` | optional | Product detail, counts views for logged-in users |
 | POST | `/order/create` | user | Create an order from `[{ productId, itemQuantity }]` |
 | GET | `/order/all` | user | My orders |

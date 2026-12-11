@@ -84,6 +84,8 @@ export enum Message {
   VACCINE_NAME_REQUIRED = "Vaccine name is required !",
   FUTURE_VACCINATION_DATE = "Vaccination date cannot be in the future !",
   NEXT_DUE_BEFORE_VACCINATED = "Next due date must be after vaccination date !",
+  // Ro'yxat so'rovlaridagi query parametr (page, limit, order, filter) noto'g'ri.
+  INVALID_QUERY = "Invalid query parameter !",
 }
 
 // Error classidan meros olgan custom xato: ichida HTTP code va message saqlaydi.

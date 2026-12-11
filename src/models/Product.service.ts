@@ -1,7 +1,8 @@
 // PRODUCT SERVICE: mahsulotlar bilan bog'liq business logic. Ichida ViewService ham ishlatiladi (ko'rishlarni hisoblash uchun).
 import { T } from "../libs/types/common";
 import { shapeIntoMongooseObjectId } from "../libs/config";
-import { ProductStatus } from "../libs/enums/product_enum";
+import { ProductStatus, ProductTarget } from "../libs/enums/product_enum";
+import { escapeRegex } from "../libs/utils/queryParams";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import {
   Product,
@@ -28,28 +29,36 @@ class ProductService {
   /**SPA*/
 
   // SPA mahsulotlar ro'yxati (aggregation bilan):
-  // match: faqat PROCESS (sotuvdagi) mahsulotlar + ixtiyoriy kategoriya + nom bo'yicha regex qidiruv ("i" - katta-kichik harf farqsiz),
-  // sort: productPrice bo'lsa arzondan qimmatga (1), boshqa maydonlar bo'lsa kamayish tartibida (-1),
+  // match: faqat PROCESS (sotuvdagi) mahsulotlar + ixtiyoriy kategoriya + ixtiyoriy target + nom bo'yicha qidiruv,
+  // target: DOG -> DOG va ALL mahsulotlari (ALL = hammaga mos), CAT -> CAT va ALL, ALL -> faqat ALL,
+  // qidiruv: matn escape qilinadi (regex emas, oddiy matn), "i" - katta-kichik harf farqsiz,
+  // sort: productPrice bo'lsa arzondan qimmatga (1), boshqa maydonlar bo'lsa kamayish tartibida (-1);
+  // teng qiymatlarda _id bo'yicha — sahifalar orasida tartib barqaror bo'ladi,
   // skip/limit: pagination (masalan page=2, limit=8 -> 8 tasini tashlab keyingi 8 tasi).
+  // Inquiry controller'da tekshirilgan (page/limit butun son, order ruxsat etilgan maydon).
   public async getProducts(inquiry: ProductInquiry): Promise<Product[]> {
     const match: T = { productStatus: ProductStatus.PROCESS };
     if (inquiry.productCollection)
       match.productCollection = inquiry.productCollection;
+    if (inquiry.productTarget)
+      match.productTarget = {
+        $in: [...new Set([inquiry.productTarget, ProductTarget.ALL])],
+      };
     if (inquiry.search) {
-      match.productName = { $regex: new RegExp(inquiry.search, "i") };
+      match.productName = {
+        $regex: new RegExp(escapeRegex(inquiry.search), "i"),
+      };
     }
 
-    const sort: T =
-      inquiry.order === "productPrice"
-        ? { [inquiry.order]: 1 }
-        : { [inquiry.order]: -1 };
+    const direction = inquiry.order === "productPrice" ? 1 : -1;
+    const sort: T = { [inquiry.order]: direction, _id: direction };
 
     const result = await this.productModel
       .aggregate([
         { $match: match },
         { $sort: sort },
-        { $skip: (inquiry.page * 1 - 1) * inquiry.limit },
-        { $limit: inquiry.limit * 1 },
+        { $skip: (inquiry.page - 1) * inquiry.limit },
+        { $limit: inquiry.limit },
       ])
       .exec();
 
