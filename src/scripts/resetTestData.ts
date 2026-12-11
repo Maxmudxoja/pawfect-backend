@@ -4,7 +4,7 @@
 //   npm run reset:test -- --yes   -> haqiqatan o'chiradi
 //
 // FAQAT sinovlarda yaratilgan USER member'lar o'chiriladi: nick'i sinov prefiksi + raqamlar (unix vaqt) bo'lganlar,
-// masalan "bkA1796734141". Ular bilan birga ularning pets, bookings, bookingSlots, views, notifications, orders/orderItems yozuvlari ham o'chadi.
+// masalan "bkA1796734141" yoki "pftest1796969733". Ular bilan birga ularning pets, bookings, bookingSlots, views, notifications, orders/orderItems yozuvlari ham o'chadi.
 // Sinov admin'i ham o'chadi: FAQAT nick'i aynan "pawfect_admin" bo'lgan SHOP (va uning admin session'lari).
 // services, groomers, boshqa SHOP member (haqiqiy admin), products va boshqa (haqiqiy) userlarga TEGILMAYDI.
 // Oxirida uploads/ ichidagi hech bir hujjatga bog'lanmagan rasmlar ko'rsatiladi (o'chirilmaydi).
@@ -22,7 +22,8 @@ import mongoose from "mongoose";
 
 // Sinov user'larining nick prefikslari (bazadan tekshirib olingan). Prefiksdan keyin faqat raqamlar bo'lishi shart,
 // shunda "svcMaster" kabi haqiqiy nick tasodifan tushib qolmaydi.
-const TEST_NICK_PREFIXES = ["petA", "petB", "svc", "bkA", "bkB"];
+// "pftest" — frontend (React) sinovlari yaratadigan user'lar, masalan "pftest1796969733".
+const TEST_NICK_PREFIXES = ["petA", "petB", "svc", "bkA", "bkB", "pftest"];
 const TEST_NICK_REGEX = new RegExp(`^(${TEST_NICK_PREFIXES.join("|")})\\d+$`);
 // Sinovlarda yaratilgan admin (SHOP) — faqat shu aniq nick. Haqiqiy admin boshqa nick bilan yaratiladi.
 const TEST_SHOP_NICK = "pawfect_admin";
