@@ -244,6 +244,17 @@ npm run start:dev    # dev server with nodemon
 - `npm run jobs:run` runs both jobs once and prints the result; `npm run jobs:run -- cleanup` or `-- daily` runs one.
 - `npm run reset:test` lists test data that would be removed (dry run); `npm run reset:test -- --yes` removes it. Test users are recognised by nickname: `petA`, `petB`, `svc`, `bkA`, `bkB` or `pftest` (frontend tests) followed by digits. Add `--skip-prefix pftest` (repeatable or comma-separated) to keep users with that prefix, e.g. while frontend tests are running; an unknown prefix stops the script before anything is deleted. Real users, the real admin, products, services and groomers are not touched.
 
+### Demo data
+
+```bash
+npm run seed:demo            # dry run: shows what would be created
+npm run seed:demo -- --yes   # writes the demo data (run `npm run seed` first)
+```
+
+Fills the shop with realistic portfolio data: 20 products from fictional brands (Mungmung Farm, Nyang Club, Hanu Pet Kitchen, Seoul Tail, Pawfect Lab) across all 5 categories, 15 members with 22 pets (vaccinations, some due soon), past orders and finished grooming visits with groomer notes, product views and a few upcoming bookings. History goes through the real services, so stock, points and pet care notes follow the same rules as the app (points are never written by hand). The script is idempotent and does not touch existing users or the admin; `reset:test` never removes demo members.
+
+**Demo account:** `demo` / `demo1234` (every demo member uses the same password). Photos are from Unsplash; see [docs/CREDITS.md](docs/CREDITS.md).
+
 Production build:
 
 ```bash

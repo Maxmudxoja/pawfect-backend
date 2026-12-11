@@ -8,7 +8,7 @@
 // FAQAT sinovlarda yaratilgan USER member'lar o'chiriladi: nick'i sinov prefiksi + raqamlar (unix vaqt) bo'lganlar,
 // masalan "bkA1796734141" yoki "pftest1796969733". Ular bilan birga ularning pets, bookings, bookingSlots, views, notifications, orders/orderItems yozuvlari ham o'chadi.
 // Sinov admin'i ham o'chadi: FAQAT nick'i aynan "pawfect_admin" bo'lgan SHOP (va uning admin session'lari).
-// services, groomers, boshqa SHOP member (haqiqiy admin), products va boshqa (haqiqiy) userlarga TEGILMAYDI.
+// services, groomers, boshqa SHOP member (haqiqiy admin), products, demo a'zolar (seed:demo) va boshqa (haqiqiy) userlarga TEGILMAYDI.
 // Oxirida uploads/ ichidagi hech bir hujjatga bog'lanmagan rasmlar ko'rsatiladi (o'chirilmaydi).
 //
 // Mongoose modellari emas, xom collection'lar ishlatiladi: model import qilinsa autoIndex fonda index qura boshlaydi,
@@ -21,6 +21,7 @@ dotenv.config();
 import fs from "fs";
 import path from "path";
 import mongoose from "mongoose";
+import { DEMO_MEMBER_NICKS } from "./demoData";
 
 // Sinov user'larining nick prefikslari (bazadan tekshirib olingan). Prefiksdan keyin faqat raqamlar bo'lishi shart,
 // shunda "svcMaster" kabi haqiqiy nick tasodifan tushib qolmaydi.
@@ -93,12 +94,16 @@ async function main() {
 
   try {
     // 1) Sinov member'lari: USER va nick sinov prefiksi + raqamlar, yoki aynan TEST_SHOP_NICK nick'li SHOP.
+    // Demo a'zolar (npm run seed:demo, DEMO_MEMBER_NICKS) hech qachon o'chirilmaydi.
     const members = await db
       .collection("members")
       .find(
         {
           $or: [
-            { memberType: "USER", memberNick: { $regex: TEST_NICK_REGEX } },
+            {
+              memberType: "USER",
+              memberNick: { $regex: TEST_NICK_REGEX, $nin: DEMO_MEMBER_NICKS },
+            },
             { memberType: "SHOP", memberNick: TEST_SHOP_NICK },
           ],
         },
