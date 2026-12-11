@@ -210,6 +210,14 @@ router.get(
   notificationController.getMyNotifications,
 );
 
+// GET /notification/unread-count kelsa verifyAuth userni tekshiradi (token yo'q -> 401), keyin getUnreadCount
+// faqat shu userning o'qilmagan (isRead: false) bildirishnomalari sonini { count } ko'rinishida qaytaradi (masalan qo'ng'iroqcha belgisi uchun).
+router.get(
+  "/notification/unread-count",
+  memberController.verifyAuth,
+  notificationController.getUnreadCount,
+);
+
 // POST /notification/read kelsa verifyAuth userni tekshiradi, keyin readNotification body'dagi { notificationId } ni
 // yoki { all: true } bo'lsa shu userning barcha o'qilmagan bildirishnomalarini isRead = true qiladi.
 router.post(

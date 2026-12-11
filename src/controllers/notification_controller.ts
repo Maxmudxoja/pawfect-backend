@@ -96,4 +96,21 @@ notificationController.readAllNotifications = async (
   }
 };
 
+// GET /notification/unread-count -> shu user'ning o'qilmagan bildirishnomalari soni: { count }.
+// Query/body kerak emas. Faqat o'z bildirishnomalari (memberId = req.member._id), boshqalarniki sanalmaydi.
+notificationController.getUnreadCount = async (
+  req: ExtendedRequest,
+  res: Response,
+) => {
+  try {
+    console.log("getUnreadCount");
+    const result = await notificationService.countUnread(req.member);
+    res.status(HttpCode.OK).json(result);
+  } catch (err) {
+    console.log("Error getUnreadCount ", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
+    else res.status(Errors.standard.code).json(Errors.standard);
+  }
+};
+
 export default notificationController;

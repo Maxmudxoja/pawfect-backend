@@ -45,7 +45,7 @@ Pawfect는 반려동물 용품 쇼핑몰과 미용 예약을 하나로 묶은 �
 - `bookingCleanup` every 10 minutes: auto no-show, broken booking cleanup, orphan slot cleanup
 - `dailyReminders` at 09:00 KST: vaccination due within 7 days, tomorrow's bookings
 - Idempotent notification writes (unique key + upsert), kept for 90 days (TTL index)
-- `GET /notification/my`, `POST /notification/read` (single or all) and `POST /notification/read-all`
+- `GET /notification/my`, `GET /notification/unread-count`, `POST /notification/read` (single or all) and `POST /notification/read-all`
 
 ## Architecture
 
@@ -190,6 +190,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | GET | `/booking/my` | user | My bookings (`page`, `limit`; filter by `bookingStatus` **or** `scope`: `upcoming` = `BOOKED` / `CHECKED_IN`, nearest first; `past` = `DONE` / `NO_SHOW`, newest first; `cancelled`, newest first). Both filters together or an unknown value return 400 |
 | POST | `/booking/cancel` | user | Cancel my booking |
 | GET | `/notification/my` | user | My notifications (`isRead`, `page`, `limit`) |
+| GET | `/notification/unread-count` | user | Number of my unread notifications: `{ count }` |
 | POST | `/notification/read` | user | Mark one (`notificationId`) or all (`all: true`) as read |
 | POST | `/notification/read-all` | user | Mark all my unread notifications as read; returns `{ modifiedCount }` |
 

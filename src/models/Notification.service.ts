@@ -105,6 +105,17 @@ class NotificationService {
       .exec();
     return { modifiedCount: result.modifiedCount };
   }
+
+  // User'ning o'qilmagan bildirishnomalari soni (faqat o'ziniki: memberId = member._id). { memberId } index'i ishlatiladi.
+  public async countUnread(member: Member): Promise<{ count: number }> {
+    const count = await this.notificationModel
+      .countDocuments({
+        memberId: shapeIntoMongooseObjectId(member._id),
+        isRead: false,
+      })
+      .exec();
+    return { count };
+  }
 }
 
 export default NotificationService;
