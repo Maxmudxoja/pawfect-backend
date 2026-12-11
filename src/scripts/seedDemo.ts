@@ -2,6 +2,8 @@
 // Ishga tushirish:
 //   npm run seed:demo            -> DRY RUN: nima yaratilishini sanab ko'rsatadi, bazaga hech narsa yozmaydi
 //   npm run seed:demo -- --yes   -> haqiqatan yozadi
+//   npm run seed:demo -- --reset          -> DRY RUN: demo a'zolarning nima o'chirilishi va keyin nima yaratilishi ko'rsatiladi
+//   npm run seed:demo -- --reset --yes    -> demo a'zolarning (DEMO_MEMBER_NICKS) barcha ma'lumotini o'chiradi va demo'ni qaytadan yaratadi
 // Oldin `npm run seed` ishlagan bo'lishi kerak (xizmatlar va groomerlar).
 //
 // Idempotent: qayta ishga tushirilsa dublikat yaratmaydi —
@@ -10,6 +12,10 @@
 //   ko'rishlar: ProductService.getProduct o'zi bir a'zo/bir mahsulot uchun faqat bir marta sanaydi;
 //   kelajakdagi bron: pet'da kelajakdagi BOOKED bron bo'lsa yaratilmaydi.
 // Mavjud ma'lumotga tegmaydi: admin, haqiqiy user'lar va "pftest" user'larning hujjatlari o'zgartirilmaydi.
+// --reset faqat demo akkauntlarni o'chiradi (nick DEMO_MEMBER_NICKS da, telefoni demo telefoni, turi USER):
+//   ularning pets, bookings (+ bookingSlots), orders (+ orderItems), views, notifications va demo rasmlari.
+//   Mahsulotlar o'chirilmaydi (boshqa user'lar ham sotib olgan / ko'rgan bo'lishi mumkin): o'chirilgan to'langan buyurtmalar
+//   miqdori stockka qaytariladi, o'chirilgan ko'rishlar productViews dan ayiriladi — qayta yaratilganda yana o'sha holatga keladi.
 // Nick demo ro'yxatida bo'lsa-yu telefoni demo telefoniga mos kelmasa — bu boshqa odamning akkaunti, o'tkazib yuboriladi.
 //
 // Ballar qo'lda yozilmaydi: haqiqiy service'lar ishlatiladi —
@@ -50,6 +56,7 @@ import { ProductStatus, ProductTarget } from "../libs/enums/product_enum";
 import { OrderStatus } from "../libs/enums/order_enum";
 import { BookingStatus, SLOT_MINUTES } from "../libs/enums/booking_enum";
 import { ViewGroup } from "../libs/enums/view_enum";
+import NotificationModel from "../schema/Notification_model";
 import { GroomerStatus } from "../libs/enums/service_enum";
 import {
   DAY_MS,
@@ -64,6 +71,7 @@ import {
 import {
   CAT_GROOMER_NOTES,
   DEMO_MEMBERS,
+  DEMO_MEMBER_NICKS,
   DEMO_PASSWORD,
   DEMO_PRODUCTS,
   DOG_GROOMER_NOTES,
@@ -74,6 +82,7 @@ import {
 } from "./demoData";
 
 const DRY_RUN = !process.argv.includes("--yes");
+const RESET = process.argv.includes("--reset");
 const ROOT = process.cwd();
 const ASSETS_DIR = path.join(ROOT, "assets", "demo");
 
@@ -208,6 +217,91 @@ function plannedConsumption(): Map<string, number> {
   return total;
 }
 
+/** 0) --reset: demo a'zolar ma'lumotini o'chirish */
+
+// Demo akkauntlarning barcha ma'lumotini o'chiradi (dry run'da faqat sanaydi va ko'rsatadi).
+// Nick ro'yxatda bo'lsa-yu telefoni demo telefoniga mos kelmasa — bu boshqa odam, unga tegilmaydi.
+async function resetDemo(): Promise<void> {
+  const phones = new Map(DEMO_MEMBERS.map((m) => [m.memberNick, m.memberPhone]));
+  const candidates = await MemberModel.find({ memberNick: { $in: DEMO_MEMBER_NICKS }, memberType: MemberType.USER })
+    .lean<Member[]>()
+    .exec();
+  const members = candidates.filter((m) => phones.get(m.memberNick) === m.memberPhone);
+  for (const m of candidates)
+    if (!members.includes(m)) count.skipped.push(`${m.memberNick} (telefoni demo emas — o'chirilmadi)`);
+  const memberIds = members.map((m) => m._id);
+
+  const pets = await PetModel.find({ ownerId: { $in: memberIds } }).select({ petImage: 1 }).lean<Pet[]>().exec();
+  const petIds = pets.map((p) => p._id);
+  const bookingIds = (
+    await BookingModel.find({ $or: [{ memberId: { $in: memberIds } }, { petId: { $in: petIds } }] })
+      .select({ _id: 1 })
+      .lean()
+      .exec()
+  ).map((b) => b._id);
+  const orders = await OrderModel.find({ memberId: { $in: memberIds } }).select({ orderStatus: 1 }).lean().exec();
+  const orderIds = orders.map((o) => o._id);
+  const paidOrderIds = orders
+    .filter((o: any) => o.orderStatus === OrderStatus.PROCESS || o.orderStatus === OrderStatus.FINISH)
+    .map((o) => o._id);
+
+  // To'langan buyurtmalarda stockdan ayrilgan miqdor (mahsulot bo'yicha) — qaytariladi.
+  const restock = await OrderItemModel.aggregate([
+    { $match: { orderId: { $in: paidOrderIds } } },
+    { $group: { _id: "$productId", qty: { $sum: "$itemQuantity" } } },
+  ]).exec();
+  // Mahsulot ko'rishlari (mahsulot bo'yicha) — productViews dan ayiriladi.
+  const viewCounts = await ViewModel.aggregate([
+    { $match: { memberId: { $in: memberIds }, viewGroup: ViewGroup.PRODUCT } },
+    { $group: { _id: "$viewRefId", n: { $sum: 1 } } },
+  ]).exec();
+
+  const counts = {
+    members: members.length,
+    pets: pets.length,
+    bookings: bookingIds.length,
+    bookingSlots: await BookingSlotModel.countDocuments({ bookingId: { $in: bookingIds } }).exec(),
+    orders: orderIds.length,
+    orderItems: await OrderItemModel.countDocuments({ orderId: { $in: orderIds } }).exec(),
+    views: await ViewModel.countDocuments({ memberId: { $in: memberIds } }).exec(),
+    notifications: await NotificationModel.countDocuments({ memberId: { $in: memberIds } }).exec(),
+  };
+  // Faqat demo nusxalari (uploads/<papka>/demo-...) o'chiriladi; boshqa rasmlarga tegilmaydi.
+  const images = [...members.map((m) => m.memberImage), ...pets.map((p) => p.petImage)].filter(
+    (img): img is string => typeof img === "string" && /^uploads\/(members|pets)\/demo-[^/]+$/.test(img),
+  );
+
+  const verb = DRY_RUN ? "o'chiriladi" : "o'chirildi";
+  console.log(`--reset: demo a'zolar ${verb}: ${members.map((m) => m.memberNick).join(", ") || "-"}`);
+  console.log(
+    `  ${Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(", ")}, rasmlar: ${images.length}`,
+  );
+  console.log(
+    `  stock qaytariladi: ${restock.length} mahsulotga jami ${restock.reduce((sum, r) => sum + r.qty, 0)} dona; ` +
+      `productViews kamayadi: ${viewCounts.length} mahsulotda jami ${viewCounts.reduce((sum, v) => sum + v.n, 0)}\n`,
+  );
+  if (DRY_RUN || !members.length) return;
+
+  for (const item of restock)
+    await ProductModel.updateOne({ _id: item._id }, { $inc: { productLeftCount: item.qty } }).exec();
+  for (const view of viewCounts)
+    await ProductModel.updateOne({ _id: view._id }, [
+      { $set: { productViews: { $max: [0, { $subtract: ["$productViews", view.n] }] } } },
+    ]).exec();
+  await BookingSlotModel.deleteMany({ bookingId: { $in: bookingIds } }).exec();
+  await BookingModel.deleteMany({ _id: { $in: bookingIds } }).exec();
+  await OrderItemModel.deleteMany({ orderId: { $in: orderIds } }).exec();
+  await OrderModel.deleteMany({ _id: { $in: orderIds } }).exec();
+  await ViewModel.deleteMany({ memberId: { $in: memberIds } }).exec();
+  await NotificationModel.deleteMany({ memberId: { $in: memberIds } }).exec();
+  await PetModel.deleteMany({ _id: { $in: petIds } }).exec();
+  await MemberModel.deleteMany({ _id: { $in: memberIds } }).exec();
+  for (const image of images) {
+    const file = path.join(ROOT, image);
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+  }
+}
+
 /** 1) Mahsulotlar */
 
 // Demo mahsulotlarni yaratadi (bor bo'lsa tegmaydi). Boshlang'ich stock = maqsad stock + tarixda sotiladigan miqdor.
@@ -268,6 +362,11 @@ async function seedMember(data: DemoMember): Promise<SeededMember | null> {
     if (existing.memberPhone !== data.memberPhone || existing.memberType !== MemberType.USER) {
       count.skipped.push(`${data.memberNick} (nick band — demo akkaunt emas, tegilmadi)`);
       return null;
+    }
+    // --reset dry run: bu a'zo o'chiriladi deb hisoblanadi, shuning uchun u va uning tarixi "yaratiladi" qatorida sanaladi.
+    if (RESET && DRY_RUN) {
+      count.members++;
+      return { data, doc: null, isNew: true, pets: [] };
     }
     return { data, doc: existing, isNew: false, pets: [] };
   }
@@ -677,6 +776,10 @@ async function main() {
     const services = await loadServices();
     const groomers = await GroomerModel.find({ groomerStatus: GroomerStatus.ACTIVE }).sort({ groomerName: 1 }).lean<Groomer[]>().exec();
     if (!groomers.length) throw new Error("No active groomers — run `npm run seed` first");
+
+    // --reset: xizmatlar va groomerlar borligi tekshirilgandan KEYIN demo a'zolarning ma'lumoti o'chiriladi,
+    // keyin demo odatdagidek qaytadan yaratiladi (o'chirib, yarata olmay qolish holati bo'lmasin).
+    if (RESET) await resetDemo();
 
     const productIds = await seedProducts();
 

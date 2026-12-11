@@ -249,9 +249,10 @@ npm run start:dev    # dev server with nodemon
 ```bash
 npm run seed:demo            # dry run: shows what would be created
 npm run seed:demo -- --yes   # writes the demo data (run `npm run seed` first)
+npm run seed:demo -- --reset --yes   # deletes all data of the demo members and recreates the demo from scratch
 ```
 
-Fills the shop with realistic portfolio data: 20 products from fictional brands (Mungmung Farm, Nyang Club, Hanu Pet Kitchen, Seoul Tail, Pawfect Lab) across all 5 categories, 15 members with 22 pets (vaccinations, some due soon), past orders and finished grooming visits with groomer notes, product views and a few upcoming bookings. History goes through the real services, so stock, points and pet care notes follow the same rules as the app (points are never written by hand). The script is idempotent and does not touch existing users or the admin; `reset:test` never removes demo members.
+Fills the shop with realistic portfolio data: 20 products from fictional brands (Mungmung Farm, Nyang Club, Hanu Pet Kitchen, Seoul Tail, Pawfect Lab) across all 5 categories, 15 members with 22 pets (vaccinations, some due soon), past orders and finished grooming visits with groomer notes, product views and a few upcoming bookings. History goes through the real services, so stock, points and pet care notes follow the same rules as the app (points are never written by hand). The script is idempotent and does not touch existing users or the admin; `reset:test` never removes demo members. With `--reset` (dry run without `--yes`) it first removes the demo members' pets, orders, bookings, views and notifications; demo products are kept, and the deleted orders and views are given back to their stock and view counters.
 
 **Demo account:** `demo` / `demo1234` (every demo member uses the same password). Photos are from Unsplash; see [docs/CREDITS.md](docs/CREDITS.md).
 
