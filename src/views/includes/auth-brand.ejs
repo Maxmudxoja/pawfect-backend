@@ -4,10 +4,13 @@
   Harakat kamaytirilgan bo'lsa (prefers-reduced-motion: reduce) hammasi darhol, animatsiyasiz ko'rinadi.
 %>
 <%
-  // Panja izlari: chap pastdan o'ng yuqoriga yuradigan yo'l (left %, top %, burilish gradusda), navbat bilan chap/o'ng oyoq.
+  // Panja izlari: matndan uzoqda — yuqori chet bo'ylab chapdan o'ngga, keyin o'ng chet bo'ylab pastga.
+  // [left %, top %, burilish gradusda]; navbat bilan chap/o'ng oyoq (bir-biridan biroz siljigan).
+  // Matn bloki o'ng tomonda joy qoldiradi (auth.css); auth.js baribir matnga tegib qolgan izni yashiradi.
   const PAW_TRAIL = [
-    [8, 88, 28], [17, 80, 38], [22, 69, 30], [31, 62, 40], [36, 51, 32],
-    [45, 45, 42], [50, 34, 34], [59, 28, 44], [64, 17, 36], [73, 11, 46],
+    [8, 5, 90], [17, 8, 90], [26, 5, 90], [35, 8, 90], [44, 5, 90], [53, 8, 90], [62, 5, 90], [71, 8, 90],
+    [81, 6, 125],
+    [90, 15, 180], [94, 24, 180], [90, 33, 180], [94, 42, 180], [90, 51, 180], [94, 60, 180], [90, 69, 180], [94, 78, 180], [90, 87, 180],
   ];
 %>
 <script>
@@ -17,7 +20,7 @@
 <section class="pf-auth-brand" aria-label="Pawfect">
   <div class="pf-paw-trail" aria-hidden="true">
     <% PAW_TRAIL.forEach(function (step, i) { %>
-    <svg class="pf-paw-print" viewBox="0 0 120 110" style="left: <%= step[0] %>%; top: <%= step[1] %>%; --rot: <%= step[2] + (i % 2 ? 8 : -8) %>deg">
+    <svg class="pf-paw-print" viewBox="0 0 120 110" style="left: <%= step[0] %>%; top: <%= step[1] %>%; --rot: <%= step[2] %>deg">
       <ellipse cx="33" cy="42" rx="9" ry="12" transform="rotate(-22 33 42)" />
       <ellipse cx="51" cy="27" rx="9" ry="12" transform="rotate(-6 51 27)" />
       <ellipse cx="71" cy="27" rx="9" ry="12" transform="rotate(6 71 27)" />

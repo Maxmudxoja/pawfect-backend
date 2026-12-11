@@ -175,7 +175,16 @@
     return fallback || "Something went wrong. Please try again.";
   }
 
+  // Avatar rasmi yuklanmasa (onerror) yoki juda kichik bo'lsa: rasm yashiriladi, yonidagi bosh harfli doira ko'rsatiladi.
+  function avatarFallback(img) {
+    if (!img) return;
+    img.hidden = true;
+    const initial = img.parentElement && img.parentElement.querySelector(".pf-avatar--initial");
+    if (initial) initial.hidden = false;
+  }
+
   window.pf = {
+    avatarFallback: avatarFallback,
     toast: toast,
     confirm: confirmDialog,
     openDialog: openDialog,

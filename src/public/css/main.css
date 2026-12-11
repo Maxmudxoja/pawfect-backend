@@ -9,7 +9,14 @@
   --sidebar: #f3e9dd;
   --border: #eadbcb;
   --primary: #e07a5f;
-  --primary-dark: #c8553d;
+  --primary-dark: #c8553d; /* brend: logo, bezak, chegaralar (oq matn foni EMAS — 4.35:1) */
+
+  /* Matn va oq matnli tugmalar uchun (WCAG AA, kamida 4.5:1 — README/hisobotdagi jadval):
+     --action: oq matnli tugma foni (5.17:1), --action-hover: hover (5.91:1),
+     --accent-text: havola, xato matni, aktiv nav, urg'u matni (oq/krem/sidebar/tint fonlarda 4.82–5.91:1). */
+  --action: #b84a33;
+  --action-hover: #a9442f;
+  --accent-text: #a9442f;
   --primary-tint: #fde3d6;
   --text: #4a3426;
   --text-muted: #7a5e4c;
@@ -79,7 +86,7 @@ p {
 }
 
 a {
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 
 img {
@@ -185,12 +192,12 @@ textarea {
   border-radius: var(--radius);
 }
 .pf-btn--primary {
-  background: var(--primary);
+  background: var(--action);
   color: #fff;
   box-shadow: 0 6px 16px rgba(224, 122, 95, 0.28);
 }
 .pf-btn--primary:hover {
-  background: var(--primary-dark);
+  background: var(--action-hover);
 }
 .pf-btn--ghost {
   background: transparent;
@@ -202,17 +209,17 @@ textarea {
 }
 .pf-btn--soft {
   background: var(--primary-tint);
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 .pf-btn--soft:hover {
   background: #fbd3c0;
 }
 .pf-btn--danger {
-  background: var(--primary-dark);
+  background: var(--action-hover);
   color: #fff;
 }
 .pf-btn--danger:hover {
-  background: #a9432f;
+  background: #8f3826;
 }
 .pf-btn--sm {
   min-height: 34px;
@@ -271,7 +278,7 @@ textarea {
   color: var(--text);
 }
 .pf-label .pf-required {
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 .pf-input,
 .pf-select,
@@ -291,7 +298,7 @@ textarea {
 }
 .pf-input::placeholder,
 .pf-textarea::placeholder {
-  color: #b39a87;
+  color: #8c705d;
 }
 .pf-input:hover,
 .pf-select:hover,
@@ -319,7 +326,7 @@ textarea {
 .pf-field-error {
   display: none;
   font-size: 13px;
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 .pf-field.is-invalid .pf-field-error {
   display: block;
@@ -495,7 +502,7 @@ textarea {
 }
 .pf-nav-link.is-active {
   background: var(--surface);
-  color: var(--primary-dark);
+  color: var(--accent-text);
   box-shadow: var(--shadow-sm);
 }
 .pf-nav-link.is-active::before {
@@ -539,6 +546,23 @@ textarea {
   border: 2px solid var(--surface);
   box-shadow: var(--shadow-sm);
   flex: none;
+}
+.pf-avatar-wrap {
+  display: inline-flex;
+  flex: none;
+}
+.pf-avatar[hidden] {
+  display: none;
+}
+/* Rasm yo'q bo'lsa: bosh harf, --primary-tint fon, urg'u rangidagi harf (4.82:1). */
+.pf-avatar--initial {
+  display: inline-grid;
+  place-items: center;
+  background: var(--primary-tint);
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1;
 }
 .pf-shop-text {
   display: flex;
@@ -736,11 +760,11 @@ textarea {
 }
 .pf-toast--error .pf-toast-icon {
   background: var(--primary-tint);
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 .pf-toast--info .pf-toast-icon {
   background: var(--primary-tint);
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 .pf-toast-text {
   flex: 1;
@@ -848,7 +872,7 @@ body.pf-no-scroll {
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--primary-tint);
-  color: var(--primary-dark);
+  color: var(--accent-text);
   font-weight: 600;
   font-size: 13px;
 }
@@ -955,12 +979,16 @@ body.pf-no-scroll {
 .pf-main--legacy {
   padding: 0;
 }
+.pf-main--legacy > div {
+  max-width: 100%;
+  overflow-x: auto;
+}
 .pf-btn:hover,
 .pf-nav-link:hover,
 .pf-sidebar-brand:hover {
   text-decoration: none;
 }
 .pf-input-action.is-on {
-  color: var(--primary-dark);
+  color: var(--accent-text);
   background: var(--primary-tint);
 }

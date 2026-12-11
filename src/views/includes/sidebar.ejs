@@ -19,7 +19,9 @@
       icon: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 14.8c1.5.8 2.6 2.4 3 4.7"/>' },
   ];
   const shop = locals.member || {};
-  const shopImage = shop.memberImage ? "/" + String(shop.memberImage).replace(/^\/+/, "") : "/img/default.jpeg";
+  const shopImage = shop.memberImage ? "/" + String(shop.memberImage).replace(/^\/+/, "") : "";
+  // Rasm yo'q, yuklanmasa yoki juda kichik bo'lsa (ui.js pf.avatarFallback) — bosh harfli doira.
+  const shopInitial = String(shop.memberNick || "P").trim().charAt(0).toUpperCase() || "P";
 %>
 <a class="pf-skip-link" href="#main">Skip to content</a>
 <aside class="pf-sidebar" id="pf-sidebar" aria-label="Admin navigation">
@@ -59,7 +61,13 @@
 
     <div class="pf-sidebar-footer">
       <div class="pf-shop" title="<%= shop.memberNick || '' %>">
-        <img class="pf-avatar" src="<%= shopImage %>" alt="" width="40" height="40" />
+        <span class="pf-avatar-wrap">
+          <% if (shopImage) { %>
+          <img class="pf-avatar" src="<%= shopImage %>" alt="" width="40" height="40"
+            onerror="pf.avatarFallback(this)" onload="if (this.naturalWidth < 8) pf.avatarFallback(this)" />
+          <% } %>
+          <span class="pf-avatar pf-avatar--initial" aria-hidden="true"<%= shopImage ? " hidden" : "" %>><%= shopInitial %></span>
+        </span>
         <div class="pf-shop-text">
           <span class="pf-shop-name"><%= shop.memberNick || 'Shop' %></span>
           <span class="pf-shop-role">Shop admin</span>

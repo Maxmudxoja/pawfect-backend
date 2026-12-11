@@ -23,8 +23,19 @@
     const shapes = document.querySelectorAll(".pf-logo--draw .pf-logo-mark ellipse, .pf-logo--draw .pf-logo-mark path");
     const word = document.querySelector(".pf-logo--draw .pf-logo-word");
 
-    const intro = anime.timeline({ easing: "easeOutQuint" });
-    intro
+    // Ikkala animatsiya (brend paneli va forma) tugagandagina boshlang'ich (yashirin) CSS olib tashlanadi —
+    // aks holda hali boshlanmagan elementlar bir lahza ko'rinib, keyin qayta paydo bo'lardi.
+    let pending = 2;
+    const finished = () => {
+      if (--pending > 0) return;
+      clearTimeout(safety);
+      root.classList.remove("pf-anim");
+      // Faqat vertikal siljish ishlatiladi; tugagach transform tozalanadi — hamma narsa bir chap chiziqda turadi.
+      document.querySelectorAll(".pf-reveal, .pf-auth-slogan, .pf-auth-points li").forEach((el) => (el.style.transform = ""));
+    };
+
+    anime
+      .timeline({ easing: "easeOutQuint", complete: finished })
       .add({
         targets: shapes,
         strokeDashoffset: [anime.setDashoffset, 0],
@@ -33,7 +44,7 @@
         easing: "easeInOutSine",
       })
       .add({ targets: shapes, fillOpacity: [0, 1], strokeWidth: [2.5, 0], duration: 500, easing: "easeOutSine" }, "-=250")
-      .add({ targets: word, opacity: [0, 1], translateX: [-10, 0], duration: 600 }, "-=350")
+      .add({ targets: word, opacity: [0, 1], duration: 600 }, "-=350")
       .add({ targets: ".pf-auth-slogan", opacity: [0, 1], translateY: [14, 0], duration: 700 }, "-=350")
       .add({ targets: ".pf-auth-points li", opacity: [0, 1], translateY: [10, 0], duration: 600, delay: anime.stagger(90) }, "-=450");
 
@@ -45,15 +56,27 @@
       duration: 800,
       delay: 150,
       easing: "easeOutQuint",
-      complete: () => {
-        clearTimeout(safety);
-        // Animatsiya tugadi: inline uslub qoladi, boshlang'ich (yashirin) CSS endi kerak emas.
-        root.classList.remove("pf-anim");
-        document.querySelectorAll(".pf-reveal").forEach((el) => (el.style.transform = ""));
-      },
+      complete: finished,
     });
 
     walkPaws();
+  }
+
+  // Matn blokiga (logo, shior, ro'yxat) tegib qolgan panja izlari yashiriladi. Yo'l matndan uzoq chizilgan, bu esa
+  // tor yoki past ekranlar uchun kafolat. Sahifa ochilganda va oyna o'lchami o'zgarganda tekshiriladi.
+  function hidePawsNearText() {
+    const inner = document.querySelector(".pf-auth-brand-inner");
+    if (!inner) return;
+    const gap = 16;
+    const blocks = Array.from(inner.children).map((el) => el.getBoundingClientRect());
+    document.querySelectorAll(".pf-paw-print").forEach((paw) => {
+      paw.classList.remove("is-off");
+      const p = paw.getBoundingClientRect();
+      const hit = blocks.some(
+        (b) => p.right > b.left - gap && p.left < b.right + gap && p.bottom > b.top - gap && p.top < b.bottom + gap,
+      );
+      paw.classList.toggle("is-off", hit);
+    });
   }
 
   // Panja izlari navbat bilan paydo bo'lib, biroz turib so'nadi — panel bo'ylab yurib o'tgandek. Takrorlanadi.
@@ -176,6 +199,14 @@
     bindPasswordToggles();
     bindImageInputs();
     bindForms();
+    hidePawsNearText();
     playIntro();
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(hidePawsNearText, 150);
+    });
   });
+  // Shrift (Pretendard) yuklangach matn o'lchami o'zgarishi mumkin — qayta tekshiriladi.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(hidePawsNearText);
 })();

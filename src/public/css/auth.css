@@ -13,7 +13,8 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  padding: 56px 56px 64px;
+  /* Yuqori va o'ng chetda panja izlari yuradi — matn uchun shu tomonlarda joy qoldiriladi. */
+  padding: 96px 56px 72px;
   background:
     radial-gradient(circle at 18% 22%, rgba(253, 227, 214, 0.9), transparent 42%),
     radial-gradient(circle at 85% 88%, rgba(224, 122, 95, 0.16), transparent 46%),
@@ -23,12 +24,18 @@
 .pf-auth-brand-inner {
   position: relative;
   z-index: 1;
-  max-width: 420px;
+  /* O'ng chetdagi izlar ustunidan (panel kengligining ~88–96%) doim chapda qoladi. */
+  max-width: min(420px, calc(100% - 80px));
 }
 .pf-auth-logo {
   display: inline-flex;
   text-decoration: none;
   border-radius: var(--radius);
+}
+/* Panja belgisining chap tomonida SVG ichida bo'sh joy bor (~21% balandlik): belgini sarlavha va ro'yxat bilan
+   bir chiziqqa keltirish uchun shuncha chapga suriladi. */
+.pf-auth-logo .pf-logo-mark {
+  margin-left: calc(var(--logo-size) * -0.21);
 }
 .pf-auth-slogan {
   margin-top: 40px;
@@ -43,7 +50,7 @@
 .pf-auth-slogan-ko {
   margin-top: 12px;
   font-size: 18px;
-  color: var(--primary-dark);
+  color: var(--accent-text);
   letter-spacing: -0.01em;
 }
 .pf-auth-points {
@@ -77,8 +84,8 @@
 }
 .pf-paw-print {
   position: absolute;
-  width: 34px;
-  height: 31px;
+  width: 30px;
+  height: 28px;
   fill: var(--primary);
   opacity: 0.12;
   transform: translate(-50%, -50%) rotate(var(--rot, 30deg));
@@ -107,7 +114,7 @@
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--primary-tint);
-  color: var(--primary-dark);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -207,7 +214,7 @@
 .pf-upload-change {
   display: none;
   font-weight: 600;
-  color: var(--primary-dark);
+  color: var(--accent-text);
 }
 .pf-upload.has-image .pf-upload-empty {
   display: none;
@@ -236,8 +243,12 @@
     margin-top: 6px;
     font-size: 16px;
   }
-  .pf-auth-points {
+  .pf-auth-points,
+  .pf-paw-trail {
     display: none;
+  }
+  .pf-auth-brand-inner {
+    max-width: none;
   }
   .pf-auth-main {
     padding: 32px 20px 48px;
@@ -272,4 +283,9 @@
   .pf-anim .pf-paw-print {
     opacity: 0;
   }
+}
+
+/* Matnga tegib qolgan iz (auth.js hidePawsNearText) — butunlay yashiriladi. */
+.pf-paw-print.is-off {
+  display: none;
 }
