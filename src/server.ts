@@ -15,16 +15,16 @@ import { startJobs } from "./jobs";
 // mongoose MONGO_URL orqali MongoDB ga ulanadi (Promise qaytaradi).
 mongoose
   .connect(process.env.MONGO_URL as string, {})
-  .then((data) => {
+  .then(() => {
     // Ulanish muvaffaqiyatli bo'lsa, server PORT da (bo'lmasa 3003 da) so'rovlarni tinglay boshlaydi.
-    console.log(`MongoDB connection was succeessful`);
+    console.log(`MongoDB connection was successful`);
     // Cron ishlari bazaga murojaat qiladi, shuning uchun ulanishdan keyin. CRON_ENABLED=false bo'lsa o'chiq.
     startJobs();
     const PORT = process.env.PORT ?? 3003;
     app.listen(PORT, function () {
-      console.info(`The server is running successfully  on port : ${PORT}`);
+      console.info(`The server is running successfully on port : ${PORT}`);
       console.info(`Admin project on http://localhost:${PORT}/admin \n`);
     });
   })
   // Baza ulanmasa server ishga tushmaydi, faqat xato log qilinadi.
-  .catch((err) => console.log(`ERROR on connection  MongoDB`, err));
+  .catch((err) => console.log(`ERROR on connection MongoDB`, err));
