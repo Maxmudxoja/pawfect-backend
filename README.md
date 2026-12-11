@@ -11,6 +11,16 @@ Pet shop & grooming booking backend for Korean pet salons.
 
 Pawfect는 반려동물 용품 쇼핑몰과 미용 예약을 하나로 묶은 백엔드입니다. 고객은 상품을 주문하고, 반려동물 프로필과 예방접종 기록을 관리하며, 미용사와 시간을 골라 30분 단위로 예약할 수 있습니다. 중복 예약은 MongoDB 유니크 인덱스로, 재고 초과 판매는 원자적 재고 차감으로 막았고, 모든 시간 계산은 한국 시간(KST) 기준입니다. 노쇼 처리, 예약 알림, 예방접종 알림은 스케줄러 작업이 자동으로 처리합니다.
 
+## Admin panel
+
+| Login | Dashboard |
+|---|---|
+| ![Admin landing page with log in and shop sign up](docs/screenshots/login.png) | ![Admin dashboard with today's numbers](docs/screenshots/dashboard.png) |
+| Landing page of the shop admin: log in or create the single shop account. | Today at a glance (KST): bookings, in progress, done, expected revenue, the next bookings, groomers on duty and low stock. |
+| **Grooming schedule** | **Products** |
+| ![Daily grooming schedule by groomer](docs/screenshots/grooming.png) | ![Product list with on-sale switches](docs/screenshots/products.png) |
+| One column per groomer in 30-minute rows. Check in, finish with a care note or cancel without reloading the page. | Search, switch products on sale or pause them, soft delete, and add new products with up to five images. |
+
 ## Features
 
 **Shop**
