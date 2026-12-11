@@ -10,12 +10,16 @@ import {
   NOTIFICATION_MAX_LIMIT,
 } from "../libs/enums/notification_enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
+import {
+  parseEnumQuery,
+  parsePositiveIntQuery,
+} from "../libs/utils/queryParams";
 
 const notificationService = new NotificationService();
 const notificationController: T = {};
 
 // GET /notification/my?isRead=true|false&page=&limit= -> shu user'ning bildirishnomalari (yangisi tepada).
-// page default 1, limit default 10 (1..50). isRead faqat "true" yoki "false", aks holda 400.
+// page default 1, limit default 10 (1..50). isRead faqat "true" yoki "false". Noto'g'ri qiymat -> 400 INVALID_QUERY.
 notificationController.getMyNotifications = async (
   req: ExtendedRequest,
   res: Response,
@@ -24,18 +28,15 @@ notificationController.getMyNotifications = async (
     console.log("getMyNotifications");
     const { isRead, page, limit } = req.query;
     const inquiry: NotificationInquiry = {
-      page: parsePositiveInt(page, 1, Number.MAX_SAFE_INTEGER),
-      limit: parsePositiveInt(
+      page: parsePositiveIntQuery(page, 1),
+      limit: parsePositiveIntQuery(
         limit,
         NOTIFICATION_DEFAULT_LIMIT,
         NOTIFICATION_MAX_LIMIT,
       ),
     };
-    if (isRead !== undefined) {
-      if (isRead !== "true" && isRead !== "false")
-        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
-      inquiry.isRead = isRead === "true";
-    }
+    const read = parseEnumQuery(isRead, ["true", "false"]);
+    if (read) inquiry.isRead = read === "true";
 
     const result = await notificationService.getMyNotifications(
       req.member,
@@ -77,14 +78,5 @@ notificationController.readNotification = async (
     else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
-
-// Query qiymatini musbat butun songa o'giradi: berilmasa default, 1..max oralig'ida bo'lmasa 400.
-function parsePositiveInt(value: any, defaultValue: number, max: number) {
-  if (value === undefined) return defaultValue;
-  const num = Number(value);
-  if (!Number.isInteger(num) || num < 1 || num > max)
-    throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
-  return num;
-}
 
 export default notificationController;

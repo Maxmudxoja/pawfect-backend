@@ -7,26 +7,26 @@ import ServiceService from "../models/Service.service";
 import { ServiceInquiry } from "../libs/types/service";
 import { ServiceCategory } from "../libs/enums/service_enum";
 import { ExtendedRequest } from "../libs/types/member";
-import Errors, { HttpCode, Message } from "../libs/Errors";
+import Errors, { HttpCode } from "../libs/Errors";
+import { parseEnumQuery } from "../libs/utils/queryParams";
 
 const serviceService = new ServiceService();
 // Barcha handler'lar shu objectga metod sifatida qo'shiladi va router'da serviceController.xxx ko'rinishida ishlatiladi.
 const serviceController: T = {};
 
 // GET /service/all -> ixtiyoriy ?serviceCategory=GROOMING|BATH|CARE bo'yicha ACTIVE xizmatlar.
-// Noma'lum kategoriya kelsa 400 INVALID_SERVICE_CATEGORY.
+// Noma'lum kategoriya kelsa 400 INVALID_QUERY.
 serviceController.getServices = async (req: Request, res: Response) => {
   try {
     console.log("getServices");
     const { serviceCategory } = req.query;
     const inquiry: ServiceInquiry = {};
 
-    if (serviceCategory !== undefined) {
-      const category = String(serviceCategory);
-      if (!Object.values(ServiceCategory).includes(category as ServiceCategory))
-        throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_SERVICE_CATEGORY);
-      inquiry.serviceCategory = category as ServiceCategory;
-    }
+    const category = parseEnumQuery(
+      serviceCategory,
+      Object.values(ServiceCategory),
+    );
+    if (category) inquiry.serviceCategory = category;
 
     const result = await serviceService.getServices(inquiry);
     res.status(HttpCode.OK).json(result);

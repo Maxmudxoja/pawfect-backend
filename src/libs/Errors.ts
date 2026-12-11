@@ -49,7 +49,6 @@ export enum Message {
 
   // Service / Groomer ga oid xabarlar.
   SERVICE_NOT_FOUND = "Service not found !",
-  INVALID_SERVICE_CATEGORY = "Invalid service category !",
 
   // Booking (bron) ga oid xabarlar.
   GROOMER_NOT_FOUND = "Groomer not found !",

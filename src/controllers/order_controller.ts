@@ -15,7 +15,10 @@ import {
   ORDER_MAX_LINES,
   OrderStatus,
 } from "../libs/enums/order_enum";
-import { parsePositiveIntQuery } from "../libs/utils/queryParams";
+import {
+  parseEnumQuery,
+  parsePositiveIntQuery,
+} from "../libs/utils/queryParams";
 
 const orderController: T = {};
 
@@ -61,12 +64,8 @@ orderController.getMyOrders = async (req: ExtendedRequest, res: Response) => {
       ),
     };
 
-    if (orderStatus !== undefined) {
-      const status = String(orderStatus);
-      if (!Object.values(OrderStatus).includes(status as OrderStatus))
-        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
-      inquiry.orderStatus = status as OrderStatus;
-    }
+    const status = parseEnumQuery(orderStatus, Object.values(OrderStatus));
+    if (status) inquiry.orderStatus = status;
 
     const result = await orderService.getMyOrders(req.member, inquiry);
     res.status(HttpCode.OK).json(result);

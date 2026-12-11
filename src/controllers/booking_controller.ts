@@ -7,6 +7,10 @@ import BookingService from "../models/Booking.service";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
 import { isValidDateString, todayKst } from "../libs/utils/kst";
 import {
+  parseEnumQuery,
+  parsePositiveIntQuery,
+} from "../libs/utils/queryParams";
+import {
   AvailabilityInquiry,
   BookingInput,
   BookingInquiry,
@@ -23,7 +27,7 @@ const bookingService = new BookingService();
 const bookingController: T = {};
 
 // GET /booking/availability?serviceId=&petId=&date=YYYY-MM-DD[&groomerId=] -> bo'sh vaqtlar (AvailableSlot[]).
-// serviceId, petId, date majburiy, bo'lmasa 400.
+// serviceId, petId, date majburiy, bo'lmasa 400 INVALID_QUERY.
 bookingController.getAvailability = async (
   req: ExtendedRequest,
   res: Response,
@@ -32,7 +36,7 @@ bookingController.getAvailability = async (
     console.log("getAvailability");
     const { serviceId, petId, date, groomerId } = req.query;
     if (!serviceId || !petId || !date)
-      throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_QUERY);
 
     const inquiry = { serviceId, petId, date } as AvailabilityInquiry;
     if (groomerId !== undefined) inquiry.groomerId = groomerId as string;
@@ -74,7 +78,7 @@ bookingController.createBooking = async (
 };
 
 // GET /booking/my?bookingStatus=&page=&limit= -> shu user'ning bronlari (petData, serviceData, groomerData bilan).
-// page default 1, limit default 10 (1..50). bookingStatus BookingStatus enum'ida bo'lmasa yoki page/limit noto'g'ri bo'lsa 400.
+// page default 1, limit default 10 (1..50). bookingStatus BookingStatus enum'ida bo'lmasa yoki page/limit noto'g'ri bo'lsa 400 INVALID_QUERY.
 bookingController.getMyBookings = async (
   req: ExtendedRequest,
   res: Response,
@@ -83,16 +87,12 @@ bookingController.getMyBookings = async (
     console.log("getMyBookings");
     const { bookingStatus, page, limit } = req.query;
     const inquiry: BookingInquiry = {
-      page: parsePositiveInt(page, 1, Number.MAX_SAFE_INTEGER),
-      limit: parsePositiveInt(limit, 10, 50),
+      page: parsePositiveIntQuery(page, 1),
+      limit: parsePositiveIntQuery(limit, 10, 50),
     };
 
-    if (bookingStatus !== undefined) {
-      const status = String(bookingStatus);
-      if (!Object.values(BookingStatus).includes(status as BookingStatus))
-        throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
-      inquiry.bookingStatus = status as BookingStatus;
-    }
+    const status = parseEnumQuery(bookingStatus, Object.values(BookingStatus));
+    if (status) inquiry.bookingStatus = status;
 
     const result = await bookingService.getMyBookings(req.member, inquiry);
     res.status(HttpCode.OK).json(result);
@@ -175,14 +175,5 @@ bookingController.updateBookingStatusByAdmin = async (
     else res.status(Errors.standard.code).json(Errors.standard);
   }
 };
-
-// Query qiymatini musbat butun songa o'giradi: berilmasa default, 1..max oralig'ida bo'lmasa 400.
-function parsePositiveInt(value: any, defaultValue: number, max: number) {
-  if (value === undefined) return defaultValue;
-  const num = Number(value);
-  if (!Number.isInteger(num) || num < 1 || num > max)
-    throw new Errors(HttpCode.BAD_REQUEST, Message.BAD_REQUEST);
-  return num;
-}
 
 export default bookingController;
