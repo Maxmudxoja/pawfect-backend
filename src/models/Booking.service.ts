@@ -549,22 +549,22 @@ class BookingService {
     });
     this.assignLanes(cards);
 
-    // 5) Statistika.
+    // 5) Statistika (dashboard getDashboardSummary bilan bir xil mantiq: faol = BOOKED + CHECKED_IN + DONE).
+    const activeStatuses = [
+      BookingStatus.BOOKED,
+      BookingStatus.CHECKED_IN,
+      BookingStatus.DONE,
+    ];
     const countBy = (statuses: BookingStatus[]) =>
       bookings.filter((b) => statuses.includes(b.bookingStatus)).length;
     const stats: ScheduleStats = {
-      total: bookings.length,
+      total: countBy(activeStatuses),
+      pending: countBy([BookingStatus.BOOKED]),
+      inProgress: countBy([BookingStatus.CHECKED_IN]),
       done: countBy([BookingStatus.DONE]),
-      pending: countBy([BookingStatus.BOOKED, BookingStatus.CHECKED_IN]),
       cancelled: countBy([BookingStatus.CANCELLED, BookingStatus.NO_SHOW]),
       revenue: bookings
-        .filter((b) =>
-          [
-            BookingStatus.BOOKED,
-            BookingStatus.CHECKED_IN,
-            BookingStatus.DONE,
-          ].includes(b.bookingStatus),
-        )
+        .filter((b) => activeStatuses.includes(b.bookingStatus))
         .reduce((sum, b) => sum + b.bookingPrice, 0),
     };
 

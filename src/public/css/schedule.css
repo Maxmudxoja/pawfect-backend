@@ -21,7 +21,7 @@
 /* ---- Kun statistikasi ---- */
 .pf-sched-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -117,6 +117,10 @@
 .pf-sched-time.is-half span {
   font-weight: 400;
 }
+/* Birinchi yorliq chiziq ustida emas, qator ichida turadi — sarlavha qatori ostida kesilib qolmaydi. */
+.pf-sched-time.is-first span {
+  top: 4px;
+}
 .pf-sched-cell {
   border-left: 1px solid var(--border);
   border-top: 1px solid var(--border);
@@ -150,9 +154,10 @@
   box-shadow: var(--shadow-sm);
   transition: background-color 0.45s var(--ease), border-color 0.45s var(--ease), box-shadow 0.2s, color 0.45s;
 }
-/* Qisqa kartochkada matn sig'masa: sichqoncha yoki fokus kelganda to'liq ochiladi. */
-.pf-bk:hover,
-.pf-bk:focus-within {
+/* Qisqa kartochkada matn sig'masa: schedule.js .is-expanded qo'yadi — sichqoncha biroz turganda yoki klaviatura
+   fokusi kelganda. Sichqoncha chiqib ketsa, fokus boshqa joyga o'tsa yoki Esc bosilsa yopiladi (ostidagi kartochka
+   tugmalari doimiy to'sib qolmaydi). */
+.pf-bk.is-expanded {
   z-index: 4;
   align-self: start;
   min-height: calc(100% - 6px);

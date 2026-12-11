@@ -4,6 +4,7 @@
 // - DONE bo'lganda kartochkadan kichik panja izlari sachraydi (faqat harakat cheklanmagan bo'lsa).
 // - Pet nomi bosilganda pet dialogi (matn faqat textContent bilan qo'yiladi — XSS yo'q).
 // - Bugungi kunda hozirgi vaqt chizig'i har daqiqada siljiydi.
+// - Matni sig'magan qisqa kartochka sichqoncha / klaviatura fokusida kengayadi, Esc yoki chiqib ketish yopadi.
 (function () {
   const SLOT_MINUTES = 30;
   const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -104,9 +105,11 @@
     const revenue = cards
       .filter((card) => ["BOOKED", "CHECKED_IN", "DONE"].includes(card.dataset.status))
       .reduce((sum, card) => sum + Number(card.dataset.price || 0), 0);
+    // Server (getDaySchedule) va dashboard bilan bir xil: total = faol bronlar, bekor qilinganlar alohida.
     const values = {
-      total: cards.length,
-      pending: count(["BOOKED", "CHECKED_IN"]),
+      total: count(["BOOKED", "CHECKED_IN", "DONE"]),
+      pending: count(["BOOKED"]),
+      progress: count(["CHECKED_IN"]),
       done: count(["DONE"]),
       cancelled: count(["CANCELLED", "NO_SHOW"]),
       revenue: pf.formatWon(revenue),
@@ -237,6 +240,52 @@
     line.hidden = false;
   }
 
+  // ---------- Qisqa kartochkani kengaytirish ----------
+  // Matni sig'magan kartochka: sichqoncha HOVER_DELAY turganda yoki klaviatura fokusi (Tab) kelganda .is-expanded.
+  // Yopiladi: sichqoncha chiqib ketsa (klaviatura fokusi ichida bo'lmasa), fokus kartochkadan chiqsa yoki Esc.
+  // Kechikish tufayli sichqoncha ustidan o'tib ketganda kartochka ochilmaydi va ostidagi tugmalarni to'smaydi.
+  const HOVER_DELAY = 250;
+  function isClipped(card) {
+    return card.scrollHeight > card.clientHeight + 1;
+  }
+  function collapse(card) {
+    card.classList.remove("is-expanded");
+  }
+  function expand(card) {
+    if (card.classList.contains("is-expanded") || !isClipped(card)) return;
+    grid.querySelectorAll(".pf-bk.is-expanded").forEach(collapse);
+    card.classList.add("is-expanded");
+  }
+  function hasKeyboardFocus(card) {
+    const active = document.activeElement;
+    return !!active && card.contains(active) && active.matches(":focus-visible");
+  }
+  function setupExpand() {
+    grid.querySelectorAll(".pf-bk").forEach((card) => {
+      let timer = null;
+      card.addEventListener("mouseenter", () => {
+        timer = setTimeout(() => expand(card), HOVER_DELAY);
+      });
+      card.addEventListener("mouseleave", () => {
+        clearTimeout(timer);
+        if (!hasKeyboardFocus(card)) collapse(card);
+      });
+      card.addEventListener("focusin", (event) => {
+        if (event.target.matches(":focus-visible")) expand(card);
+      });
+      card.addEventListener("focusout", (event) => {
+        if (!card.contains(event.relatedTarget)) collapse(card);
+      });
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && card.classList.contains("is-expanded")) {
+          event.stopPropagation();
+          clearTimeout(timer);
+          collapse(card);
+        }
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     // Sana tanlanganda darhol o'sha kunga o'tiladi.
     const dateForm = document.querySelector("[data-date-form]");
@@ -300,6 +349,7 @@
       }
     });
 
+    setupExpand();
     updateNowLine();
     setInterval(updateNowLine, 60 * 1000);
     window.addEventListener("resize", updateNowLine);

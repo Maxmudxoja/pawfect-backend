@@ -9,6 +9,7 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import { MORGAN_FORMAT, authCookieOptions } from "./libs/config";
 import { errorHandler, notFoundHandler } from "./libs/utils/errorHandlers";
+import { formatPhone } from "./libs/utils/formatPhone";
 
 import session from "express-session";
 import ConnectMongoDB from "connect-mongodb-session";
@@ -97,6 +98,8 @@ app.use(function (req, res, next) {
 // res.render("...") chaqirilganda EJS fayllar src/views papkasidan olinadi.
 app.set(`views`, path.join(__dirname, `views`));
 app.set(`view engine`, `ejs`);
+// Barcha EJS sahifalarida ishlatiladigan ko'rinish yordamchilari (masalan telefon: 010-9121-1202).
+app.locals.formatPhone = formatPhone;
 
 /** 4-ROUTERS **/
 

@@ -4,6 +4,7 @@
   Kartochka davomiyligiga qarab rowSpan qatorni egallaydi; vaqti kesishganlar (lane) yonma-yon turadi.
   Status tugmalari faqat server ruxsat bergan o'tishlar (card.actions); schedule.js ularni sahifani yangilamasdan yuboradi.
   Bugungi kunda hozirgi vaqt chizig'i ko'rinadi (schedule.js har daqiqada siljitadi).
+  Qisqa kartochka sichqoncha ustida turganda yoki klaviatura fokusida kengayadi (.is-expanded, schedule.js); Esc yoki chiqib ketish yopadi.
   Pet ma'lumoti data-pet atributida (escape qilingan JSON) — modalga JS textContent bilan qo'yadi.
 %>
 <%
@@ -22,9 +23,11 @@
     CANCELLED: { label: "Cancel", css: "pf-btn--ghost" },
     NO_SHOW: { label: "No-show", css: "pf-btn--ghost" },
   };
+  // Dashboard bilan bir xil: "Bookings" = BOOKED + CHECKED_IN + DONE, bekor qilinganlar alohida.
   const STATS = [
-    { key: "total", label: "Total", value: schedule.stats.total },
+    { key: "total", label: "Bookings", value: schedule.stats.total },
     { key: "pending", label: "Waiting", value: schedule.stats.pending },
+    { key: "progress", label: "In progress", value: schedule.stats.inProgress },
     { key: "done", label: "Done", value: schedule.stats.done },
     { key: "cancelled", label: "Cancelled / no-show", value: schedule.stats.cancelled },
     { key: "revenue", label: "Expected revenue", value: won(schedule.stats.revenue) },
@@ -107,7 +110,7 @@
           <% }) %>
 
           <% schedule.rows.forEach(function (row, r) { %>
-          <div class="pf-sched-time <%= row.endsWith(':30') ? 'is-half' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: 1"><span><%= row %></span></div>
+          <div class="pf-sched-time <%= row.endsWith(':30') ? 'is-half' : '' %> <%= r === 0 ? 'is-first' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: 1"><span><%= row %></span></div>
           <% schedule.groomers.forEach(function (groomer) { %>
           <div class="pf-sched-cell <%= schedule.offHours[groomer.column][r] ? 'is-off' : '' %> <%= row.endsWith(':30') ? 'is-half' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: <%= groomer.column + 2 %>"></div>
           <% }) %>
@@ -133,7 +136,7 @@
               <span class="pf-bk-pet-meta"><%= SPECIES_LABELS[card.petSpecies] || card.petSpecies %> · <%= SIZE_LABELS[card.petSize] || card.petSize %></span>
             </button>
             <p class="pf-bk-line"><%= card.serviceName %> · <%= won(card.bookingPrice) %></p>
-            <p class="pf-bk-line pf-bk-owner"><%= card.memberNick %><% if (card.memberPhone) { %> · <%= card.memberPhone %><% } %></p>
+            <p class="pf-bk-line pf-bk-owner"><%= card.memberNick %><% if (card.memberPhone) { %> · <%= formatPhone(card.memberPhone) %><% } %></p>
             <% if (card.memberRequest) { %>
             <p class="pf-bk-request">“<%= card.memberRequest %>”</p>
             <% } %>

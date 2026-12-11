@@ -3,7 +3,7 @@
   - Qidiruv: faqat sahifa ichida (nick yoki telefon), users.js.
   - Switch: ACTIVE <-> BLOCK -> POST /admin/user/edit { _id, memberStatus } (JSON). Bloklashdan oldin tasdiqlash oynasi.
   - DELETE (o'zini o'chirgan) user'ni admin o'zgartira olmaydi: switch o'chiq va bosib bo'lmaydi.
-  Rasm yo'q yoki yuklanmasa — bosh harfli doira (pf.avatarFallback).
+  Rasm yo'q yoki yuklanmasa — bosh harfli doira (pf.avatarFallback). Telefon formatPhone bilan (010-9121-1202), faqat ko'rinishda.
 %>
 <%
   const imagePath = (path) => (path ? "/" + String(path).replace(/^\/+/, "") : "");
@@ -58,7 +58,7 @@
                  const image = imagePath(user.memberImage);
                  const initial = String(user.memberNick || "?").trim().charAt(0).toUpperCase() || "?";
                  const editable = user.memberStatus === "ACTIVE" || user.memberStatus === "BLOCK";
-                 const searchText = [user.memberNick, user.memberPhone].filter(Boolean).join(" ").toLowerCase(); %>
+                 const searchText = [user.memberNick, user.memberPhone, formatPhone(user.memberPhone)].filter(Boolean).join(" ").toLowerCase(); %>
             <tr data-user-id="<%= user._id %>" data-status="<%= user.memberStatus %>" data-search-text="<%= searchText %>">
               <td>
                 <div class="pf-user">
@@ -71,7 +71,7 @@
                   <span class="pf-user-nick"><%= user.memberNick %></span>
                 </div>
               </td>
-              <td class="pf-user-phone"><%= user.memberPhone %></td>
+              <td class="pf-user-phone"><%= formatPhone(user.memberPhone) %></td>
               <td class="is-num"><%= Number(user.memberPoints || 0).toLocaleString("en-US") %></td>
               <td class="pf-user-joined"><%= joined(user.createdAt) %></td>
               <td>

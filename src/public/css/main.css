@@ -1169,6 +1169,21 @@ body.pf-no-scroll {
   }
 }
 
+/* Sarlavha va qisqa matnlarda oxirgi qatorda yolg'iz so'z qolmasin. */
+h1,
+h2,
+h3,
+.pf-page-sub,
+.pf-dialog-text,
+.pf-empty,
+.pf-table-empty p,
+.pf-sched-empty-text,
+.pf-sched-hint,
+.pf-error-text,
+.pf-auth-sub {
+  text-wrap: balance;
+}
+
 /* ============ 12. QO'SHIMCHA HOLATLAR ============ */
 /* Tugma va menyu havolalari ostiga chiziq tushmasin; parol ko'rsatish tugmasi yoqilgan holati. */
 .pf-btn:hover,

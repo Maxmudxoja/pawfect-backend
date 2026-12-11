@@ -110,11 +110,14 @@ export interface ScheduleCard {
   pet: SchedulePetInfo;
 }
 
-// Kun statistikasi. revenue — faqat BOOKED / CHECKED_IN / DONE bronlar narxi yig'indisi (wonda).
+// Kun statistikasi (dashboard bilan bir xil mantiq): total = faol bronlar (BOOKED + CHECKED_IN + DONE),
+// pending = kutilayotgan (BOOKED), inProgress = jarayonda (CHECKED_IN), done = tugagan (DONE),
+// cancelled = CANCELLED + NO_SHOW (total'ga kirmaydi). revenue — faol bronlar narxi yig'indisi (wonda).
 export interface ScheduleStats {
   total: number;
-  done: number;
   pending: number;
+  inProgress: number;
+  done: number;
   cancelled: number;
   revenue: number;
 }
