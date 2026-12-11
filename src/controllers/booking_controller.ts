@@ -18,6 +18,7 @@ import {
   BookingStatusInput,
 } from "../libs/types/booking";
 import {
+  BOOKING_SCOPES,
   BookingStatus,
   GROOMER_NOTE_MAX_LENGTH,
 } from "../libs/enums/booking_enum";
@@ -78,22 +79,28 @@ bookingController.createBooking = async (
   }
 };
 
-// GET /booking/my?bookingStatus=&page=&limit= -> shu user'ning bronlari (petData, serviceData, groomerData bilan).
-// page default 1, limit default 10 (1..50). bookingStatus BookingStatus enum'ida bo'lmasa yoki page/limit noto'g'ri bo'lsa 400 INVALID_QUERY.
+// GET /booking/my?bookingStatus=|scope=&page=&limit= -> shu user'ning bronlari (petData, serviceData, groomerData bilan).
+// page default 1, limit default 10 (1..50). scope: upcoming | past | cancelled (BOOKING_SCOPES). bookingStatus va scope
+// birga kelsa, qiymati noto'g'ri bo'lsa yoki page/limit noto'g'ri bo'lsa 400 INVALID_QUERY.
 bookingController.getMyBookings = async (
   req: ExtendedRequest,
   res: Response,
 ) => {
   try {
     console.log("getMyBookings");
-    const { bookingStatus, page, limit } = req.query;
+    const { bookingStatus, scope, page, limit } = req.query;
     const inquiry: BookingInquiry = {
       page: parsePositiveIntQuery(page, 1),
       limit: parsePositiveIntQuery(limit, 10, 50),
     };
 
     const status = parseEnumQuery(bookingStatus, Object.values(BookingStatus));
+    const scopeValue = parseEnumQuery(scope, BOOKING_SCOPES);
+    // Ikkala filtr birga kelsa — qaysi biri muhimligi noaniq -> 400.
+    if (status && scopeValue)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_QUERY);
     if (status) inquiry.bookingStatus = status;
+    if (scopeValue) inquiry.scope = scopeValue;
 
     const result = await bookingService.getMyBookings(req.member, inquiry);
     res.status(HttpCode.OK).json(result);

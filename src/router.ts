@@ -181,9 +181,10 @@ router.post(
   bookingController.createBooking,
 );
 
-// GET /booking/my kelsa verifyAuth userni tekshiradi, keyin getMyBookings req.query dagi bookingStatus, page, limit bo'yicha
-// faqat shu userning bronlarini petData, serviceData, groomerData ($lookup) bilan qaytaradi.
-// BOOKED / CHECKED_IN -> eng yaqini tepada, qolganlari -> eng yangisi tepada.
+// GET /booking/my kelsa verifyAuth userni tekshiradi, keyin getMyBookings req.query dagi bookingStatus YOKI scope
+// (upcoming | past | cancelled; ikkalasi birga -> 400), page, limit bo'yicha faqat shu userning bronlarini
+// petData, serviceData, groomerData ($lookup) bilan qaytaradi.
+// BOOKED / CHECKED_IN (scope=upcoming) -> eng yaqini tepada, qolganlari -> eng yangisi tepada.
 router.get(
   "/booking/my",
   memberController.verifyAuth,

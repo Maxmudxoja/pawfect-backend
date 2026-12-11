@@ -30,6 +30,8 @@ import {
 import { Groomer, Service } from "../libs/types/service";
 import { T } from "../libs/types/common";
 import {
+  ACTIVE_BOOKING_STATUSES,
+  BOOKING_SCOPE_STATUSES,
   BOOKING_TRANSITIONS,
   CANCEL_LIMIT_MINUTES,
   GROOMER_NOTE_MAX_LENGTH,
@@ -298,13 +300,17 @@ class BookingService {
   ): Promise<Booking[]> {
     const memberId = shapeIntoMongooseObjectId(member._id);
     const match: T = { memberId: memberId };
-    if (inquiry.bookingStatus) match.bookingStatus = inquiry.bookingStatus;
-
-    const upcoming = [BookingStatus.BOOKED, BookingStatus.CHECKED_IN];
-    const direction =
-      inquiry.bookingStatus && upcoming.includes(inquiry.bookingStatus)
+    let direction: 1 | -1 = -1;
+    if (inquiry.scope) {
+      // scope: statuslar guruhi; faqat "upcoming" eng yaqini tepada, qolganlari eng yangisi tepada.
+      match.bookingStatus = { $in: BOOKING_SCOPE_STATUSES[inquiry.scope] };
+      direction = inquiry.scope === "upcoming" ? 1 : -1;
+    } else if (inquiry.bookingStatus) {
+      match.bookingStatus = inquiry.bookingStatus;
+      direction = ACTIVE_BOOKING_STATUSES.includes(inquiry.bookingStatus)
         ? 1
         : -1;
+    }
 
     return await this.bookingModel
       .aggregate([

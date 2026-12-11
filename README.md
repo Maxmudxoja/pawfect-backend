@@ -187,7 +187,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | GET | `/groomer/all` | none | Groomers |
 | GET | `/booking/availability` | user | Free start times (`serviceId`, `petId`, `date`, optional `groomerId`) |
 | POST | `/booking/create` | user | Book a slot |
-| GET | `/booking/my` | user | My bookings |
+| GET | `/booking/my` | user | My bookings (`page`, `limit`; filter by `bookingStatus` **or** `scope`: `upcoming` = `BOOKED` / `CHECKED_IN`, nearest first; `past` = `DONE` / `NO_SHOW`, newest first; `cancelled`, newest first). Both filters together or an unknown value return 400 |
 | POST | `/booking/cancel` | user | Cancel my booking |
 | GET | `/notification/my` | user | My notifications (`isRead`, `page`, `limit`) |
 | POST | `/notification/read` | user | Mark one (`notificationId`) or all (`all: true`) as read |
