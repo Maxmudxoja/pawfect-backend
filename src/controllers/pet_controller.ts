@@ -93,6 +93,7 @@ petController.getPet = async (req: ExtendedRequest, res: Response) => {
 
 // POST /pet/update -> body: { _id, ...o'zgaradigan maydonlar }. Faqat PetUpdateInput maydonlari olinadi,
 // petCareNotes / petVaccinations / ownerId / petStatus kelsa ham tashlab yuboriladi. Rasm bo'lsa petImage yangilanadi.
+// petGender: null -> jinsi tozalanadi (service $unset qiladi); enum'da bo'lmagan boshqa qiymat -> 400.
 petController.updatePet = async (req: ExtendedRequest, res: Response) => {
   try {
     console.log("updatePet");

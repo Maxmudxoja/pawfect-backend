@@ -17,6 +17,10 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { PetStatus } from "../libs/enums/pet_enum";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 import { removeReplacedUpload } from "../libs/utils/removeUploadedFiles";
+import { T } from "../libs/types/common";
+
+// Egasi null yuborib tozalay oladigan (ixtiyoriy) maydonlar.
+const CLEARABLE_PET_FIELDS = ["petGender"];
 
 // Controller'lar `new PetService()` qilib shu class metodlarini chaqiradi.
 class PetService {
@@ -72,6 +76,7 @@ class PetService {
   }
 
   // Egasi o'z pet'ini yangilaydi. input controller'da whitelist qilingan (petCareNotes, petVaccinations, ownerId, petStatus YO'Q).
+  // petGender: null -> maydon o'chiriladi ($unset).
   // runValidators: true -> yangilashda ham enum/min tekshiriladi. Noto'g'ri qiymat bo'lsa 400, pet topilmasa 404.
   // Rasm almashtirilgan bo'lsa, yangilash muvaffaqiyatli bo'lgandan keyin eski fayl o'chiriladi.
   public async updatePet(member: Member, input: PetUpdateInput): Promise<Pet> {
@@ -79,13 +84,22 @@ class PetService {
     const id = this.shapePetId(input._id);
     const { _id, ...updateData } = input;
 
+    // Tozalanadigan maydonlar: null kelsa $unset (masalan petGender: null -> jinsi ko'rsatilmagan).
+    // Boshqa noto'g'ri qiymatlar (enum'da yo'q) $set ga tushadi va runValidators ularni 400 bilan rad etadi.
+    const update: T = { $set: {} };
+    for (const [key, value] of Object.entries(updateData)) {
+      if (value === null && CLEARABLE_PET_FIELDS.includes(key)) {
+        update.$unset = { ...(update.$unset ?? {}), [key]: "" };
+      } else update.$set[key] = value;
+    }
+
     let before;
     try {
       // new: false -> yangilashdan OLDINGI hujjat qaytadi (eski rasm yo'lini aniq bilish uchun).
       before = await this.petModel
         .findOneAndUpdate(
           { _id: id, ownerId: ownerId, petStatus: PetStatus.ACTIVE },
-          { $set: updateData },
+          update,
           { new: false, runValidators: true },
         )
         .lean<Pet>()
