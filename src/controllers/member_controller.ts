@@ -23,13 +23,13 @@ const memberController: T = {};
 const authService = new AuthService();
 
 // GET /member/shop -> do'kon (SHOP admin) ommaviy profilini qaytaradi.
-memberController.getRestaurant = async (req: Request, res: Response) => {
+memberController.getShop = async (req: Request, res: Response) => {
   try {
-    console.log("getRestaurant");
-    const result = await memberService.getRestaurant();
+    console.log("getShop");
+    const result = await memberService.getShop();
     res.status(HttpCode.OK).json(result);
   } catch (err) {
-    console.log("Error getRestaurant ", err);
+    console.log("Error getShop ", err);
     if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standard.code).json(Errors.standard);
   }

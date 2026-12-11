@@ -26,8 +26,8 @@ class MemberService {
 
   /**SPA*/
 
-  // Bazadan memberType = RESTAURANT bo'lgan yagona restoranni topadi. Topilmasa 404.
-  public async getRestaurant(): Promise<Member> {
+  // Bazadan memberType = SHOP bo'lgan yagona do'kon akkauntini topadi (GET /member/shop). Topilmasa 404.
+  public async getShop(): Promise<Member> {
     const result = await this.memberModel
       .findOne({
         memberType: MemberType.SHOP,

@@ -15,9 +15,9 @@ import bookingController from "./controllers/booking_controller";
 import notificationController from "./controllers/notification_controller";
 
 /** MEMBER */
-// GET /member/shop kelsa memberController.getRestaurant ishga tushadi: memberService orqali do'kon (SHOP admin)
+// GET /member/shop kelsa memberController.getShop ishga tushadi: memberService orqali do'kon (SHOP admin)
 // ommaviy profilini bazadan oladi va JSON qaytaradi. Login kerak emas.
-router.get("/member/shop", memberController.getRestaurant);
+router.get("/member/shop", memberController.getShop);
 // POST /member/login kelsa memberController.login ishga tushadi: req.body dan nick/parolni oladi,
 // memberService.login tekshiradi, authService token yaratadi, uni "accessToken" cookie'ga yozadi va member + tokenni qaytaradi.
 router.post(`/member/login`, memberController.login);

@@ -66,7 +66,7 @@ export interface ExtendedRequest extends Request {
 }
 
 // Admin (SSR) uchun kengaytirilgan Request: ExtendedRequest ga o'xshash,
-// qo'shimcha ravishda req.session.member (session'da saqlangan login bo'lgan restoran) bor.
+// qo'shimcha ravishda req.session.member (session'da saqlangan login bo'lgan do'kon admini — SHOP) bor.
 export interface AdminRequest extends Request {
   member: Member;
   session: Session & { member: Member };
