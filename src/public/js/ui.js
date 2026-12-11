@@ -325,7 +325,21 @@
       });
     });
 
-    // 5) Kirish animatsiyasi (<body data-rise>).
+    // 5) Sahifa dialoglari (.pf-dialog-backdrop[data-dialog]): [data-dialog-close] tugmasi, fonni bosish va Esc yopadi,
+    // Tab fokus dialog ichida aylanadi. Ochish — sahifa JS'i pf.openDialog(backdrop) bilan.
+    document.querySelectorAll(".pf-dialog-backdrop[data-dialog]").forEach((backdrop) => {
+      backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop || event.target.closest("[data-dialog-close]")) closeDialog(backdrop);
+      });
+      backdrop.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          closeDialog(backdrop);
+        } else if (event.key === "Tab") trapFocus(backdrop, event);
+      });
+    });
+
+    // 6) Kirish animatsiyasi (<body data-rise>).
     runRise();
   });
 

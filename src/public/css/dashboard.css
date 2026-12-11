@@ -1,14 +1,5 @@
 /* ADMIN DASHBOARD (views/dashboard.ejs). Ranglar va asosiy komponentlar main.css dan. */
 
-.pf-dash-date {
-  margin-bottom: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
-
 /* ---- Statistika kartochkalari ---- */
 .pf-dash-stats {
   display: grid;

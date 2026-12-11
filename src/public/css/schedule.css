@@ -1,306 +1,476 @@
-/* ADMIN GROOMING JADVALI (views/schedule.ejs). Fon va menyu boshqa admin sahifalari bilan bir xil. */
-.schedule-container {
-  position: relative;
-  width: auto;
-  min-width: 100%;
-  min-height: 100%;
+/* ADMIN GROOMING JADVALI (views/schedule.ejs). Ranglar, tugmalar, pill va dialoglar main.css dan.
+   Animatsiyalar (sovun pufakchalari, panja sachrashi, hozirgi vaqt chizig'i pulsi) faqat harakat cheklanmagan bo'lsa. */
+
+/* ---- Kun tanlash ---- */
+.pf-day-nav {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: linear-gradient(-45deg, #110303bf, #e37813, #011c1aba, #968383);
-}
-
-.schedule-container a {
-  text-decoration: none;
-}
-
-.schedule-container .nav-item a {
-  color: #e3c08d;
-}
-
-.schedule-container .navigation-menu {
-  position: absolute;
-  z-index: 10000;
-  top: 1%;
-  color: #efefee;
-  font-size: 40px;
-  font-family: monospace;
-}
-
-.schedule-frame {
-  margin-top: 110px;
-  padding: 0 20px 80px;
-  width: 100%;
-  max-width: 1400px;
-}
-
-/* Sarlavha va kun tugmalari */
-.schedule-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-}
-
-.schedule-title {
-  font-size: 30px;
-  color: #ffffff;
-  font-family: "Source Serif Pro", serif;
-}
-
-.day-switcher {
-  display: flex;
   align-items: center;
   gap: 8px;
 }
-
-.day-switcher .current-date {
-  margin-left: 10px;
-  font-size: 20px;
-  color: #ffffff;
-  font-weight: 600;
+.pf-date-form {
+  margin-left: 4px;
+}
+.pf-input--date {
+  min-height: 42px;
+  padding-top: 0;
+  padding-bottom: 0;
+  width: auto;
 }
 
-/* Statistika */
-.stats-row {
-  display: flex;
+/* ---- Kun statistikasi ---- */
+.pf-sched-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
-  margin: 20px 0;
-  flex-wrap: wrap;
+  margin-bottom: 16px;
 }
-
-.stat-box {
-  flex: 1 1 150px;
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 8px;
-  padding: 10px 14px;
+.pf-sched-stat {
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.2);
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
-
-.stat-label {
+.pf-sched-stat-label {
   font-size: 13px;
-  color: #6c757d;
+  font-weight: 600;
+  color: var(--text-muted);
 }
-
-.stat-value {
+.pf-sched-stat-value {
   font-size: 22px;
-  font-weight: 700;
-  color: #212529;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
-.empty-day {
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 8px;
-  padding: 30px;
-  text-align: center;
-  font-size: 18px;
+.pf-sched-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pf-sched-hint {
+  margin-top: 12px;
+  color: var(--text-muted);
 }
 
-/* Jadval (CSS grid) */
-.schedule-grid {
+/* ---- Jadval ---- */
+.pf-sched-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.pf-sched-grid {
+  --head-h: 58px;
+  --row-h: 72px;
+  --time-w: 72px;
+  position: relative;
   display: grid;
-  background: #ffffff;
-  border-radius: 8px;
-  overflow-x: auto;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+  grid-template-columns: var(--time-w) repeat(var(--cols), minmax(220px, 1fr));
+  grid-template-rows: var(--head-h) repeat(var(--rows), var(--row-h));
+  min-width: calc(var(--time-w) + var(--cols) * 220px);
 }
-
-.grid-corner,
-.groomer-head {
-  background: #343a40;
-  color: #ffffff;
+.pf-sched-corner,
+.pf-sched-head {
   position: sticky;
   top: 0;
   z-index: 3;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-
-.groomer-head {
+.pf-sched-head {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  border-left: 1px solid #495057;
+  gap: 2px;
+  padding: 0 14px;
+  border-left: 1px solid var(--border);
 }
-
-.groomer-head.groomer-off {
-  background: #6c757d;
+.pf-sched-groomer {
+  font-weight: 600;
 }
-
-.groomer-name {
-  font-weight: 700;
+.pf-sched-hours {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
-
-.groomer-hours {
-  font-size: 12px;
-  opacity: 0.85;
+.pf-sched-head.is-off .pf-sched-groomer {
+  color: var(--text-muted);
 }
-
-.time-label {
-  font-size: 12px;
-  color: #6c757d;
-  padding: 2px 6px;
-  border-top: 1px solid #e9ecef;
+.pf-sched-time {
+  position: relative;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pf-sched-time span {
+  position: relative;
+  top: -9px;
+  background: var(--surface);
+  padding: 0 2px;
+}
+.pf-sched-time.is-half span {
+  font-weight: 400;
+}
+.pf-sched-cell {
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+.pf-sched-cell.is-half {
+  border-top-style: dashed;
+}
+/* Groomer ishlamaydigan vaqt: chiziqli kulrang fon. */
+.pf-sched-cell.is-off {
+  background: repeating-linear-gradient(135deg, var(--off-bg) 0 6px, #f6f2ed 6px 12px);
 }
 
-.grid-cell {
-  border-top: 1px solid #e9ecef;
-  border-left: 1px solid #e9ecef;
-}
-
-.grid-cell.off-hours {
-  background: repeating-linear-gradient(
-    45deg,
-    #f1f3f5,
-    #f1f3f5 6px,
-    #e9ecef 6px,
-    #e9ecef 12px
-  );
-}
-
-/* Bron kartochkasi */
-.booking-card {
-  z-index: 2;
-  margin-top: 3px;
-  margin-bottom: 3px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border-left: 5px solid;
-  font-size: 12px;
-  line-height: 1.35;
+/* ---- Bron kartochkasi ---- */
+.pf-bk {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  width: calc(100% / var(--lanes) - 8px);
+  margin: 3px 0 3px calc(100% * var(--lane) / var(--lanes) + 4px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
   overflow: hidden;
-  color: #212529;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--booked-bg);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.45s var(--ease), border-color 0.45s var(--ease), box-shadow 0.2s, color 0.45s;
 }
-
-.booking-card .card-top {
+/* Qisqa kartochkada matn sig'masa: sichqoncha yoki fokus kelganda to'liq ochiladi. */
+.pf-bk:hover,
+.pf-bk:focus-within {
+  z-index: 4;
+  align-self: start;
+  min-height: calc(100% - 6px);
+  overflow: visible;
+  box-shadow: var(--shadow);
+}
+.pf-bk--CHECKED_IN {
+  background: var(--checked-in-bg);
+  border-left-color: #d9a21b;
+}
+.pf-bk--DONE {
+  background: var(--done-bg);
+  border-left-color: #5d9a58;
+}
+.pf-bk--CANCELLED,
+.pf-bk--NO_SHOW {
+  background: var(--off-bg);
+  border-left-color: #b3a79d;
+  color: var(--off-fg);
+}
+.pf-bk-top {
   display: flex;
-  justify-content: space-between;
-  font-weight: 700;
-}
-
-.booking-card .card-status {
-  font-size: 10px;
-  padding: 0 5px;
-  border-radius: 4px;
-  color: #ffffff;
-}
-
-.booking-card .card-pet {
-  cursor: pointer;
-  text-decoration: underline dotted;
-}
-
-.booking-card .card-request {
-  font-style: italic;
-  color: #495057;
-}
-
-.booking-card .card-note {
-  color: #146c43;
-}
-
-/* Status ranglari: BOOKED ko'k, CHECKED_IN sariq, DONE yashil, CANCELLED / NO_SHOW kulrang */
-.status-booked {
-  background: #e7f1ff;
-  border-color: #0d6efd;
-}
-.status-booked .card-status {
-  background: #0d6efd;
-}
-
-.status-checked-in {
-  background: #fff8e1;
-  border-color: #ffc107;
-}
-.status-checked-in .card-status {
-  background: #e0a800;
-}
-
-.status-done {
-  background: #e8f5ee;
-  border-color: #198754;
-}
-.status-done .card-status {
-  background: #198754;
-}
-
-.status-off {
-  background: #f1f3f5;
-  border-color: #adb5bd;
-  color: #6c757d;
-}
-.status-off .card-status {
-  background: #6c757d;
-}
-
-/* Oddiy modal (Bootstrap modal JS'iga bog'lanmasdan: header'da jQuery ikki marta yuklangani uchun) */
-.pf-modal-backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 20000;
-  background: rgba(0, 0, 0, 0.5);
   align-items: center;
-  justify-content: center;
-}
-
-.pf-modal-backdrop.open {
-  display: flex;
-}
-
-.pf-modal {
-  width: 520px;
-  max-width: 92vw;
-  max-height: 85vh;
-  overflow-y: auto;
-  background: #ffffff;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-}
-
-.pf-modal-head {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid #dee2e6;
-  font-size: 18px;
-  font-weight: 700;
+  gap: 8px;
 }
-
-.pf-modal-body {
-  padding: 12px 16px;
+.pf-bk-time {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-
-.pf-modal-body h6 {
-  margin-top: 12px;
-  font-weight: 700;
+.pf-bk .pf-pill {
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.7);
 }
-
-.pet-meta {
-  color: #6c757d;
-}
-
-/* Kartochkadagi status tugmalari va DONE modali */
-.booking-card .card-actions {
+.pf-bk-pet {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-
-.booking-card .card-actions .btn {
-  padding: 0 6px;
-  font-size: 11px;
+.pf-bk-pet:hover .pf-bk-pet-name {
+  text-decoration: underline;
 }
-
-.done-buttons {
+.pf-bk-pet:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.pf-bk-paw {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  fill: var(--accent-text);
+}
+.pf-bk--CANCELLED .pf-bk-paw,
+.pf-bk--NO_SHOW .pf-bk-paw {
+  fill: currentColor;
+}
+.pf-bk-pet-name {
+  font-weight: 600;
+}
+.pf-bk-pet-meta,
+.pf-bk-line {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.pf-bk--CANCELLED .pf-bk-pet-meta,
+.pf-bk--CANCELLED .pf-bk-line,
+.pf-bk--NO_SHOW .pf-bk-pet-meta,
+.pf-bk--NO_SHOW .pf-bk-line {
+  color: inherit;
+}
+.pf-bk-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-bk-request,
+.pf-bk-note {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.pf-bk-request {
+  font-style: italic;
+}
+.pf-bk-note span:first-child {
+  font-weight: 600;
+}
+.pf-bk-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.pf-bk-actions .pf-btn--ghost {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* Panja sachrashi (DONE): schedule.js qo'shadi va animatsiyadan keyin o'chiradi. */
+.pf-splash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.pf-splash svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  fill: #5d9a58;
+}
+
+/* ---- Hozirgi vaqt chizig'i (faqat bugun) ---- */
+.pf-now {
+  position: absolute;
+  left: calc(var(--time-w) - 6px);
+  right: 0;
+  z-index: 5;
+  height: 2px;
+  background: var(--action);
+  pointer-events: none;
+}
+.pf-now[hidden] {
+  display: none;
+}
+.pf-now::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--action);
+}
+.pf-now-label {
+  position: absolute;
+  left: calc(-1 * var(--time-w) + 6px);
+  top: -11px;
+  width: calc(var(--time-w) - 10px);
+  padding: 2px 0;
+  border-radius: 6px;
+  background: var(--action);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Bo'sh kun: suzuvchi sovun pufakchalari ---- */
+.pf-sched-empty {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 72px 24px;
+  text-align: center;
+}
+.pf-sched-empty-title {
+  position: relative;
+  font-size: 20px;
+}
+.pf-sched-empty-text {
+  position: relative;
+  max-width: 420px;
+  color: var(--text-muted);
+}
+.pf-sched-empty .pf-btn {
+  position: relative;
+  margin-top: 8px;
+}
+.pf-bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pf-bubbles span {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(224, 122, 95, 0.35);
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.95) 0 14%, rgba(253, 227, 214, 0.45) 40%, rgba(253, 227, 214, 0.15) 70%);
+}
+.pf-bubbles span:nth-child(1) { left: 8%;  width: 34px; height: 34px; bottom: 18%; }
+.pf-bubbles span:nth-child(2) { left: 20%; width: 18px; height: 18px; bottom: 52%; }
+.pf-bubbles span:nth-child(3) { left: 33%; width: 46px; height: 46px; bottom: 8%; }
+.pf-bubbles span:nth-child(4) { left: 62%; width: 22px; height: 22px; bottom: 60%; }
+.pf-bubbles span:nth-child(5) { left: 74%; width: 40px; height: 40px; bottom: 14%; }
+.pf-bubbles span:nth-child(6) { left: 86%; width: 16px; height: 16px; bottom: 44%; }
+.pf-bubbles span:nth-child(7) { left: 50%; width: 26px; height: 26px; bottom: 74%; }
+
+/* ---- Pet dialogi ---- */
+.pf-pet-section + .pf-pet-section {
+  margin-top: 18px;
+}
+.pf-pet-heading {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.pf-pet-notes {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  white-space: pre-line;
+}
+.pf-pet-notes.is-empty,
+.pf-pet-chips .is-empty {
+  color: var(--text-muted);
+}
+.pf-pet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-pet-chips li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-tint);
+  color: var(--booked-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pf-pet-chips li.is-empty {
+  padding: 0;
+  background: none;
+  font-weight: 400;
+}
+.pf-pet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.pf-pet-table th,
+.pf-pet-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.pf-pet-table th {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.pf-done-field {
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .pf-sched-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .pf-sched-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pf-date-form {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-bubbles span {
+    animation: pf-bubble-float 7s ease-in-out infinite;
+  }
+  .pf-bubbles span:nth-child(2n) {
+    animation-duration: 9s;
+    animation-delay: -2s;
+  }
+  .pf-bubbles span:nth-child(3n) {
+    animation-duration: 11s;
+    animation-delay: -4s;
+  }
+  .pf-now::before {
+    animation: pf-now-pulse 2s ease-out infinite;
+  }
+}
+
+@keyframes pf-bubble-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(8px, -18px) scale(1.04);
+  }
+  66% {
+    transform: translate(-6px, -30px) scale(0.97);
+  }
+}
+@keyframes pf-now-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(184, 74, 51, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(184, 74, 51, 0);
+  }
 }

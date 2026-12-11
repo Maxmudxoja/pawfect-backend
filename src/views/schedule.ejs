@@ -1,162 +1,210 @@
-<%- include('includes/header', { title: 'Grooming', css: ['schedule'], legacyBootstrap: true }) %>
-
-<%
-  // Yordamchilar: hafta kuni nomi va won formati ("32,000원").
-  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const won = (value) => Number(value).toLocaleString("en-US") + "원";
-  const STATUS_CLASS = {
-    BOOKED: "status-booked",
-    CHECKED_IN: "status-checked-in",
-    DONE: "status-done",
-    CANCELLED: "status-off",
-    NO_SHOW: "status-off",
-  };
-  // Admin status tugmalari: matn va Bootstrap rangi.
-  const ACTION_BUTTONS = {
-    CHECKED_IN: { label: "Check-in", css: "btn-warning" },
-    DONE: { label: "Done", css: "btn-success" },
-    CANCELLED: { label: "Cancel", css: "btn-outline-secondary" },
-    NO_SHOW: { label: "No-show", css: "btn-outline-dark" },
-  };
+<%#
+  ADMIN GROOMING JADVALI (GET /admin/booking/schedule?date=YYYY-MM-DD). Ma'lumot: BookingService.getDaySchedule (DaySchedule).
+  CSS grid: 1-ustun vaqt, keyingilari groomerlar; 1-qator sarlavha, keyingilari 30 daqiqalik qatorlar (--row-h).
+  Kartochka davomiyligiga qarab rowSpan qatorni egallaydi; vaqti kesishganlar (lane) yonma-yon turadi.
+  Status tugmalari faqat server ruxsat bergan o'tishlar (card.actions); schedule.js ularni sahifani yangilamasdan yuboradi.
+  Bugungi kunda hozirgi vaqt chizig'i ko'rinadi (schedule.js har daqiqada siljitadi).
+  Pet ma'lumoti data-pet atributida (escape qilingan JSON) — modalga JS textContent bilan qo'yadi.
 %>
+<%
+  const won = (value) => Number(value || 0).toLocaleString("en-US") + "원";
+  const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const [, month, day] = schedule.date.split("-").map(Number);
+  const dateLabel = `${WEEKDAYS[schedule.weekday]}, ${MONTHS[month - 1]} ${day}`;
+  const isToday = schedule.date === schedule.today;
+  const SIZE_LABELS = { SMALL: "Small", MEDIUM: "Medium", LARGE: "Large" };
+  const SPECIES_LABELS = { DOG: "Dog", CAT: "Cat" };
+  // Status tugmalari: matn va uslub (main.css .pf-btn--*).
+  const ACTION_BUTTONS = {
+    CHECKED_IN: { label: "Check in", css: "pf-btn--soft" },
+    DONE: { label: "Done", css: "pf-btn--primary" },
+    CANCELLED: { label: "Cancel", css: "pf-btn--ghost" },
+    NO_SHOW: { label: "No-show", css: "pf-btn--ghost" },
+  };
+  const STATS = [
+    { key: "total", label: "Total", value: schedule.stats.total },
+    { key: "pending", label: "Waiting", value: schedule.stats.pending },
+    { key: "done", label: "Done", value: schedule.stats.done },
+    { key: "cancelled", label: "Cancelled / no-show", value: schedule.stats.cancelled },
+    { key: "revenue", label: "Expected revenue", value: won(schedule.stats.revenue) },
+  ];
+  const hasGrid = schedule.groomers.length > 0 && schedule.rows.length > 0;
+  const rangeStart = hasGrid ? schedule.rows[0] : "00:00";
+%>
+<%- include('includes/header', { title: 'Grooming', css: ['schedule'], rise: true }) %>
 
 <div class="pf-app">
   <%- include('includes/sidebar', { active: 'grooming' }) %>
-  <main class="pf-main pf-main--legacy" id="main">
-  <div class="schedule-container">
-
-    <div class="schedule-frame">
-      <!-- SARLAVHA: sana va kunlar orasida yurish -->
-      <div class="schedule-header">
-        <span class="schedule-title">GROOMING SCHEDULE</span>
-        <div class="day-switcher">
-          <a class="btn btn-light" href="/admin/booking/schedule?date=<%= schedule.prevDate %>">&laquo; Prev</a>
-          <a class="btn <%= schedule.date === schedule.today ? 'btn-warning' : 'btn-light' %>" href="/admin/booking/schedule?date=<%= schedule.today %>">Today</a>
-          <a class="btn btn-light" href="/admin/booking/schedule?date=<%= schedule.nextDate %>">Next &raquo;</a>
-          <span class="current-date" id="schedule-date" data-date="<%= schedule.date %>">
-            <%= schedule.date %> (<%= WEEKDAYS[schedule.weekday] %>)
-          </span>
+  <main class="pf-main" id="main">
+    <div class="pf-main-inner pf-main-inner--wide">
+      <header class="pf-page-head pf-rise">
+        <div>
+          <p class="pf-kicker"><%= isToday ? "Today" : "Grooming" %></p>
+          <h1 class="pf-page-title"><%= dateLabel %></h1>
+          <p class="pf-page-sub">Check pets in, finish grooming and keep care notes up to date.</p>
         </div>
-      </div>
+        <nav class="pf-day-nav" aria-label="Choose a day">
+          <a class="pf-btn pf-btn--ghost pf-btn--icon" href="/admin/booking/schedule?date=<%= schedule.prevDate %>" aria-label="Previous day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </a>
+          <a class="pf-btn <%= isToday ? 'pf-btn--soft' : 'pf-btn--ghost' %>" href="/admin/booking/schedule?date=<%= schedule.today %>" <% if (isToday) { %>aria-current="date"<% } %>><span>Today</span></a>
+          <a class="pf-btn pf-btn--ghost pf-btn--icon" href="/admin/booking/schedule?date=<%= schedule.nextDate %>" aria-label="Next day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </a>
+          <form class="pf-date-form" action="/admin/booking/schedule" method="get" data-date-form>
+            <label class="pf-sr-only" for="schedule-date">Go to date</label>
+            <input class="pf-input pf-input--date" type="date" id="schedule-date" name="date" value="<%= schedule.date %>" required />
+          </form>
+        </nav>
+      </header>
 
-      <!-- KUN STATISTIKASI -->
-      <div class="stats-row">
-        <div class="stat-box"><span class="stat-label">Total</span><span class="stat-value" id="stat-total"><%= schedule.stats.total %></span></div>
-        <div class="stat-box"><span class="stat-label">Done</span><span class="stat-value" id="stat-done"><%= schedule.stats.done %></span></div>
-        <div class="stat-box"><span class="stat-label">Waiting</span><span class="stat-value" id="stat-pending"><%= schedule.stats.pending %></span></div>
-        <div class="stat-box"><span class="stat-label">Cancelled / No-show</span><span class="stat-value" id="stat-cancelled"><%= schedule.stats.cancelled %></span></div>
-        <div class="stat-box"><span class="stat-label">Expected revenue</span><span class="stat-value" id="stat-revenue"><%= won(schedule.stats.revenue) %></span></div>
-      </div>
+      <section class="pf-sched-stats pf-rise" aria-label="Day summary">
+        <% STATS.forEach(function (stat) { %>
+        <div class="pf-sched-stat">
+          <span class="pf-sched-stat-label"><%= stat.label %></span>
+          <span class="pf-sched-stat-value" data-stat="<%= stat.key %>"><%= stat.value %></span>
+        </div>
+        <% }) %>
+      </section>
 
-      <% if (schedule.groomers.length === 0 || schedule.rows.length === 0) { %>
-        <div class="empty-day">No groomers are working and there are no bookings on this day.</div>
+      <% if (!hasGrid) { %>
+      <section class="pf-card pf-sched-empty pf-rise">
+        <div class="pf-bubbles" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2 class="pf-sched-empty-title">A quiet day at the salon</h2>
+        <p class="pf-sched-empty-text">No groomers are working and there are no bookings on this day.</p>
+        <% if (!isToday) { %>
+        <a class="pf-btn pf-btn--soft" href="/admin/booking/schedule?date=<%= schedule.today %>"><span>Back to today</span></a>
+        <% } %>
+      </section>
       <% } else { %>
-      <!-- JADVAL: CSS grid. 1-ustun = vaqt, keyingilari = groomerlar; 1-qator = sarlavha, keyingilari = 30 daqiqalik vaqtlar. -->
-      <div
-        class="schedule-grid"
-        style="grid-template-columns: 70px repeat(<%= schedule.groomers.length %>, minmax(230px, 1fr)); grid-template-rows: 48px repeat(<%= schedule.rows.length %>, 64px);"
-      >
-        <div class="grid-corner" style="grid-row: 1; grid-column: 1"></div>
-
-        <% schedule.groomers.forEach(function (groomer) { %>
-          <div class="groomer-head <%= groomer.isWorking ? '' : 'groomer-off' %>" style="grid-row: 1; grid-column: <%= groomer.column + 2 %>" data-groomer-id="<%= groomer._id %>">
-            <span class="groomer-name"><%= groomer.groomerName %></span>
-            <span class="groomer-hours"><%= groomer.isWorking ? groomer.workStart + '–' + groomer.workEnd : 'day off' %></span>
-          </div>
-        <% }) %>
-
-        <% schedule.rows.forEach(function (row, r) { %>
-          <div class="time-label" style="grid-row: <%= r + 2 %>; grid-column: 1"><%= row %></div>
-          <% schedule.groomers.forEach(function (groomer) { %>
-            <div class="grid-cell <%= schedule.offHours[groomer.column][r] ? 'off-hours' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: <%= groomer.column + 2 %>"></div>
-          <% }) %>
-        <% }) %>
-
-        <!-- BRON KARTOCHKALARI: o'z groomer ustunida, davomiyligiga qarab rowSpan qatorni egallaydi -->
-        <% schedule.cards.forEach(function (card) { %>
-          <div
-            class="booking-card <%= STATUS_CLASS[card.bookingStatus] %>"
-            style="grid-row: <%= card.rowStart + 2 %> / span <%= card.rowSpan %>; grid-column: <%= card.column + 2 %>; width: calc(<%= 100 / card.laneCount %>% - 6px); margin-left: calc(<%= 100 * card.lane / card.laneCount %>% + 3px);"
-            data-booking-id="<%= card.bookingId %>"
-            data-groomer-id="<%= card.groomerId %>"
-            data-row-start="<%= card.rowStart %>"
-            data-row-span="<%= card.rowSpan %>"
-            data-status="<%= card.bookingStatus %>"
-            data-pet="<%= JSON.stringify(card.pet) %>"
-          >
-            <div class="card-top">
-              <span class="card-time"><%= card.timeLabel %></span>
-              <span class="card-status"><%= card.bookingStatus %></span>
-            </div>
-            <div class="card-pet" title="Pet card">
-              🐾 <b><%= card.petName %></b> · <%= card.petSpecies %> · <%= card.petSize %>
-            </div>
-            <div class="card-service"><%= card.serviceName %> · <%= won(card.bookingPrice) %></div>
-            <div class="card-owner"><%= card.memberNick %> · <%= card.memberPhone %></div>
-            <% if (card.memberRequest) { %>
-              <div class="card-request">“<%= card.memberRequest %>”</div>
-            <% } %>
-            <% if (card.groomerNote) { %>
-              <div class="card-note">Note: <%= card.groomerNote %></div>
-            <% } %>
-            <% if (card.actions.length) { %>
-              <!-- Faqat ruxsat etilgan o'tishlar tugmasi (BOOKING_TRANSITIONS, NO_SHOW — vaqti kelganda) -->
-              <div class="card-actions">
-                <% card.actions.forEach(function (action) { %>
-                  <button type="button" class="btn btn-sm <%= ACTION_BUTTONS[action].css %> status-action" data-status="<%= action %>"><%= ACTION_BUTTONS[action].label %></button>
-                <% }) %>
-              </div>
-            <% } %>
-          </div>
-        <% }) %>
+      <div class="pf-sched-legend pf-rise" aria-hidden="true">
+        <%- include('includes/status-pill', { status: 'BOOKED' }) %>
+        <%- include('includes/status-pill', { status: 'CHECKED_IN' }) %>
+        <%- include('includes/status-pill', { status: 'DONE' }) %>
+        <%- include('includes/status-pill', { status: 'CANCELLED' }) %>
       </div>
+
+      <section class="pf-card pf-sched-scroll pf-rise" aria-label="Bookings by groomer">
+        <div
+          class="pf-sched-grid"
+          data-schedule-grid
+          data-date="<%= schedule.date %>"
+          data-today="<%= isToday %>"
+          data-range-start="<%= rangeStart %>"
+          data-rows="<%= schedule.rows.length %>"
+          style="--cols: <%= schedule.groomers.length %>; --rows: <%= schedule.rows.length %>"
+        >
+          <div class="pf-sched-corner" style="grid-row: 1; grid-column: 1"></div>
+
+          <% schedule.groomers.forEach(function (groomer) { %>
+          <div class="pf-sched-head <%= groomer.isWorking ? '' : 'is-off' %>" style="grid-row: 1; grid-column: <%= groomer.column + 2 %>">
+            <span class="pf-sched-groomer"><%= groomer.groomerName %></span>
+            <span class="pf-sched-hours"><%= groomer.isWorking ? groomer.workStart + '–' + groomer.workEnd : 'Day off' %></span>
+          </div>
+          <% }) %>
+
+          <% schedule.rows.forEach(function (row, r) { %>
+          <div class="pf-sched-time <%= row.endsWith(':30') ? 'is-half' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: 1"><span><%= row %></span></div>
+          <% schedule.groomers.forEach(function (groomer) { %>
+          <div class="pf-sched-cell <%= schedule.offHours[groomer.column][r] ? 'is-off' : '' %> <%= row.endsWith(':30') ? 'is-half' : '' %>" style="grid-row: <%= r + 2 %>; grid-column: <%= groomer.column + 2 %>"></div>
+          <% }) %>
+          <% }) %>
+
+          <% schedule.cards.forEach(function (card) { %>
+          <article
+            class="pf-bk pf-bk--<%= card.bookingStatus %>"
+            style="grid-row: <%= card.rowStart + 2 %> / span <%= card.rowSpan %>; grid-column: <%= card.column + 2 %>; --lane: <%= card.lane %>; --lanes: <%= card.laneCount %>"
+            data-booking-id="<%= card.bookingId %>"
+            data-status="<%= card.bookingStatus %>"
+            data-price="<%= card.bookingPrice %>"
+            data-pet="<%= JSON.stringify(card.pet) %>"
+            aria-label="<%= card.timeLabel %>, <%= card.petName %>"
+          >
+            <div class="pf-bk-top">
+              <span class="pf-bk-time"><%= card.timeLabel %></span>
+              <%- include('includes/status-pill', { status: card.bookingStatus }) %>
+            </div>
+            <button type="button" class="pf-bk-pet" data-pet-open aria-haspopup="dialog">
+              <svg class="pf-bk-paw" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6" cy="9.5" rx="2" ry="2.6"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="9.6" rx="2" ry="2.6"/><path d="M12.2 11.2c2.9 0 5.6 3.4 5.6 5.9 0 1.9-1.6 2.6-3 2.3-1-.2-1.7-.7-2.6-.7s-1.6.5-2.6.7c-1.4.3-3-.4-3-2.3 0-2.5 2.7-5.9 5.6-5.9z"/></svg>
+              <span class="pf-bk-pet-name"><%= card.petName %></span>
+              <span class="pf-bk-pet-meta"><%= SPECIES_LABELS[card.petSpecies] || card.petSpecies %> · <%= SIZE_LABELS[card.petSize] || card.petSize %></span>
+            </button>
+            <p class="pf-bk-line"><%= card.serviceName %> · <%= won(card.bookingPrice) %></p>
+            <p class="pf-bk-line pf-bk-owner"><%= card.memberNick %><% if (card.memberPhone) { %> · <%= card.memberPhone %><% } %></p>
+            <% if (card.memberRequest) { %>
+            <p class="pf-bk-request">“<%= card.memberRequest %>”</p>
+            <% } %>
+            <p class="pf-bk-note" data-note <% if (!card.groomerNote) { %>hidden<% } %>><span>Note:</span> <span data-note-text><%= card.groomerNote || "" %></span></p>
+            <% if (card.actions.length) { %>
+            <div class="pf-bk-actions">
+              <% card.actions.forEach(function (action) { %>
+              <button type="button" class="pf-btn pf-btn--sm <%= ACTION_BUTTONS[action].css %>" data-action="<%= action %>"><span><%= ACTION_BUTTONS[action].label %></span></button>
+              <% }) %>
+            </div>
+            <% } %>
+          </article>
+          <% }) %>
+
+          <div class="pf-now" data-now-line hidden aria-hidden="true"><span class="pf-now-label"></span></div>
+        </div>
+      </section>
+      <% if (!schedule.cards.length) { %>
+      <p class="pf-sched-hint">No bookings yet for this day.</p>
+      <% } %>
       <% } %>
     </div>
-
-    <!-- PET KARTOCHKASI MODALI: groomer ish boshlashdan oldin ko'radi. Matn JS'da .text() bilan qo'yiladi (XSS yo'q). -->
-    <div class="pf-modal-backdrop" id="pet-modal">
-      <div class="pf-modal">
-        <div class="pf-modal-head">
-          <span id="pet-modal-title"></span>
-          <button type="button" class="close pf-modal-close" aria-label="Close">&times;</button>
-        </div>
-        <div class="pf-modal-body">
-          <div class="pet-meta" id="pet-modal-meta"></div>
-          <h6>Care notes</h6>
-          <p id="pet-modal-notes"></p>
-          <h6>Allergies</h6>
-          <ul id="pet-modal-allergies"></ul>
-          <h6>Vaccinations</h6>
-          <table class="table table-sm">
-            <thead><tr><th>Vaccine</th><th>Date</th><th>Next due</th></tr></thead>
-            <tbody id="pet-modal-vaccinations"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- DONE MODALI: groomer izohi (ixtiyoriy). Berilsa pet'ning petCareNotes i shu izoh bilan almashtiriladi. -->
-    <div class="pf-modal-backdrop" id="done-modal">
-      <div class="pf-modal">
-        <div class="pf-modal-head">
-          <span>Finish grooming</span>
-          <button type="button" class="close pf-modal-close" aria-label="Close">&times;</button>
-        </div>
-        <div class="pf-modal-body">
-          <label for="done-note">Groomer note (optional) — replaces the pet's care notes</label>
-          <textarea id="done-note" class="form-control" rows="4" maxlength="<%= groomerNoteMaxLength %>" placeholder="e.g. Bites when nails are trimmed, ears are sensitive"></textarea>
-          <div class="done-buttons">
-            <button type="button" class="btn btn-secondary pf-modal-close">Close</button>
-            <button type="button" class="btn btn-success" id="done-submit">Mark as done</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   </main>
 </div>
 
-<script type="text/javascript" src="/js/schedule.js"></script>
+<!-- PET KARTOCHKASI: groomer ish boshlashdan oldin ko'radi (parvarish eslatmalari, allergiyalar, emlashlar). -->
+<div class="pf-dialog-backdrop" id="pet-dialog" data-dialog hidden>
+  <div class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="pet-dialog-title">
+    <div class="pf-dialog-head">
+      <div>
+        <h2 class="pf-dialog-title" id="pet-dialog-title"></h2>
+        <p class="pf-dialog-text" id="pet-dialog-meta"></p>
+      </div>
+      <button type="button" class="pf-btn pf-btn--ghost pf-btn--icon" data-dialog-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="pf-pet-section">
+      <h3 class="pf-pet-heading">Care notes</h3>
+      <p class="pf-pet-notes" id="pet-dialog-notes"></p>
+    </div>
+    <div class="pf-pet-section">
+      <h3 class="pf-pet-heading">Allergies</h3>
+      <ul class="pf-pet-chips" id="pet-dialog-allergies"></ul>
+    </div>
+    <div class="pf-pet-section">
+      <h3 class="pf-pet-heading">Vaccinations</h3>
+      <table class="pf-pet-table">
+        <thead><tr><th scope="col">Vaccine</th><th scope="col">Date</th><th scope="col">Next due</th></tr></thead>
+        <tbody id="pet-dialog-vaccinations"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
+<!-- DONE: groomer izohi (ixtiyoriy). Berilsa pet'ning petCareNotes i shu izoh bilan almashtiriladi. -->
+<div class="pf-dialog-backdrop" id="done-dialog" data-dialog hidden>
+  <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="done-dialog-title" data-done-form novalidate>
+    <h2 class="pf-dialog-title" id="done-dialog-title">Finish grooming</h2>
+    <p class="pf-dialog-text" id="done-dialog-text">Leave a note for next time. It replaces the pet's care notes.</p>
+    <div class="pf-field pf-done-field">
+      <label class="pf-label" for="done-note">Groomer note <span class="pf-muted">(optional)</span></label>
+      <textarea class="pf-textarea" id="done-note" name="groomerNote" rows="4" maxlength="<%= groomerNoteMaxLength %>" placeholder="e.g. Ears are sensitive, calm with treats"></textarea>
+      <p class="pf-hint"><span data-note-count>0</span> / <%= groomerNoteMaxLength %></p>
+    </div>
+    <div class="pf-dialog-actions">
+      <button type="button" class="pf-btn pf-btn--ghost" data-dialog-close>Close</button>
+      <button type="submit" class="pf-btn pf-btn--primary"><span>Mark as done</span></button>
+    </div>
+  </form>
+</div>
+
+<script src="/js/schedule.js"></script>
 <%- include('includes/footer') %>

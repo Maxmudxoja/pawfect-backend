@@ -234,6 +234,18 @@ textarea {
   width: 42px;
   padding: 0;
 }
+.pf-btn--icon.pf-btn--sm {
+  width: 34px;
+}
+.pf-btn > svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .pf-btn:disabled,
 .pf-btn[aria-disabled="true"] {
   opacity: 0.55;
@@ -612,6 +624,19 @@ textarea {
   flex-wrap: wrap;
   gap: 10px;
 }
+/* Sarlavha ustidagi kichik yozuv (sana, bo'lim nomi). */
+.pf-kicker {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+/* Keng jadvallar uchun (grooming jadvali). */
+.pf-main-inner--wide {
+  max-width: none;
+}
 
 /* Planshet: sidebar faqat ikonkalar. */
 @media (max-width: 1024px) {
@@ -825,6 +850,17 @@ textarea {
 }
 .pf-dialog--sm {
   max-width: 400px;
+}
+/* Sarlavha + o'ngda yopish tugmasi. */
+.pf-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.pf-dialog-head .pf-dialog-text {
+  margin-top: 4px;
 }
 .pf-dialog-title {
   font-size: 19px;
