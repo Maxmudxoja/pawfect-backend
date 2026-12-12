@@ -301,8 +301,7 @@ class OrderService {
     }
 
     if (isPayment) {
-      const updatedMember = await this.memberService.addUserPoint(member, 1);
-      console.log("addUserPoint result:", updatedMember?.memberPoints ?? null);
+      await this.memberService.addUserPoint(member, 1);
     }
 
     return result;

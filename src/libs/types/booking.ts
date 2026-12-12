@@ -2,6 +2,7 @@
 import { ObjectId } from "mongoose";
 import { BookingStatus } from "../enums/booking_enum";
 import { PetSize } from "../enums/pet_enum";
+import { BookingScope } from "../enums/booking_enum";
 
 export interface Booking {
   _id: ObjectId;
@@ -54,11 +55,12 @@ export interface AvailableSlot {
   endAt: string;
 }
 
-// GET /booking/my query'si: sahifalash va ixtiyoriy status filtri.
+// GET /booking/my query'si: sahifalash va ixtiyoriy filtr — bookingStatus YOKI scope (ikkalasi birga emas).
 export interface BookingInquiry {
   page: number;
   limit: number;
   bookingStatus?: BookingStatus;
+  scope?: BookingScope;
 }
 
 /** ADMIN: kunlik grooming jadvali (views/schedule.ejs uchun tayyor ko'rinish) */

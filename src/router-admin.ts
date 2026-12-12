@@ -1,4 +1,4 @@
-// Admin (restoran egasi) uchun BSSR router. app.ts da `app.use("/admin", routerAdmin)` bilan ulangan,
+// Do'kon admini (SHOP) uchun BSSR router. app.ts da `app.use("/admin", routerAdmin)` bilan ulangan,
 // shuning uchun bu yerdagi barcha yo'llar "/admin" dan boshlanadi. Javoblar asosan EJS sahifa (res.render) yoki redirect.
 // Auth: express-session (req.session.member) orqali, JWT emas.
 import express from "express";
@@ -13,7 +13,7 @@ import { adminToastMiddleware } from "./libs/utils/adminToast";
 // Har admin so'rovida ?toast=KALIT oq ro'yxatdan res.locals.toast ga aylantiriladi (header.ejs uni sahifada toast qilib ko'rsatadi).
 routerAdmin.use(adminToastMiddleware);
 
-/** Restaurants**/
+/** Admin auth va bosh sahifa (nomlar Burak'dan: restaurantController, verifyRestaurant) */
 
 // routerAdmin objectiga GET /admin/ kelsa goHome: login qilingan SHOP uchun "dashboard", aks holda "home" EJS sahifasini render qiladi.
 routerAdmin.get(`/`, restaurantController.goHome);
@@ -44,7 +44,7 @@ routerAdmin.get(`/check-me`, restaurantController.checkAuthsession);
 
 /** Products**/
 
-// GET /admin/product/all kelsa avval verifyRestaurant middleware ishlaydi: session'dagi member RESTAURANT turida ekanini tekshiradi,
+// GET /admin/product/all kelsa avval verifyRestaurant middleware ishlaydi: session'dagi member SHOP (do'kon admini) ekanini tekshiradi,
 // to'g'ri bo'lsa req.member ga yozib next() qiladi, aks holda sahifa so'rovini /admin/login ga (toast bilan) yuboradi, axios so'roviga 401 JSON qaytaradi.
 // Keyin getAllProducts o'chirilmagan (DELETE emas) mahsulotlarni olib "products" EJS sahifasida render qiladi.
 routerAdmin.get(
@@ -52,7 +52,7 @@ routerAdmin.get(
   restaurantController.verifyRestaurant,
   productController.getAllProducts,
 );
-// POST /admin/product/create kelsa: 1) verifyRestaurant restoranni tekshiradi,
+// POST /admin/product/create kelsa: 1) verifyRestaurant admin (SHOP) ni tekshiradi,
 // 2) makeUploader("products") multer "productImages" dan 5 tagacha rasmni ./uploads/products ga saqlab req.files ga qo'yadi,
 // 3) createNewProduct req.body dan faqat ruxsat etilgan maydonlarni oladi (whitelist + tekshiruv), rasm yo'llarini qo'shib
 //    yangi mahsulot yaratadi va JSON qaytaradi: 201 { data } yoki xato { code, message } (sahifa axios FormData bilan yuboradi).

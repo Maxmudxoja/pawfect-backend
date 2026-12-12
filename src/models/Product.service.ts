@@ -120,7 +120,7 @@ class ProductService {
       }
     }
 
-    return result;
+    return result as unknown as Product;
   }
 
   /**SSR*/
@@ -134,7 +134,7 @@ class ProductService {
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
-    return result;
+    return result as unknown as Product[];
   }
 
   // Admin dashboard: kam qolgan mahsulotlar (DELETE'dan tashqari, PAUSE ham kiradi), eng kami birinchi.
@@ -153,7 +153,7 @@ class ProductService {
   // Admin yangi mahsulot yaratadi (input controller'da whitelist qilingan). Unique index (nom+og'irlik) buzilsa yoki validatsiya xatosi bo'lsa 400.
   public async createNewProduct(input: ProductInput): Promise<Product> {
     try {
-      return await this.productModel.create(input);
+      return (await this.productModel.create(input)) as unknown as Product;
     } catch (err) {
       console.error("Error , model:createNewProduct:", err);
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATED_FAILED);
@@ -185,7 +185,7 @@ class ProductService {
     }
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
+    return result as unknown as Product;
   }
 }
 

@@ -4,6 +4,8 @@
 // shuning uchun user faqat o'z pet'ini ko'radi/o'zgartiradi, boshqaniki bo'lsa 404 qaytadi.
 import mongoose from "mongoose";
 import PetModel from "../schema/Pet_model";
+import BookingModel from "../schema/Booking_model";
+import { ACTIVE_BOOKING_STATUSES } from "../libs/enums/booking_enum";
 import { Member } from "../libs/types/member";
 import {
   Pet,
@@ -15,14 +17,21 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { PetStatus } from "../libs/enums/pet_enum";
 import { shapeIntoMongooseObjectId } from "../libs/config";
 import { removeReplacedUpload } from "../libs/utils/removeUploadedFiles";
+import { T } from "../libs/types/common";
+
+// Egasi null yuborib tozalay oladigan (ixtiyoriy) maydonlar.
+const CLEARABLE_PET_FIELDS = ["petGender"];
 
 // Controller'lar `new PetService()` qilib shu class metodlarini chaqiradi.
 class PetService {
   private readonly petModel;
+  private readonly bookingModel;
 
   constructor() {
     // Pet modeli class ichida saqlanadi, barcha metodlar this.petModel orqali bazaga murojaat qiladi.
     this.petModel = PetModel;
+    // Bron modeli faqat o'qish uchun: o'chirishdan oldin pet'ning oldindagi bronlari tekshiriladi.
+    this.bookingModel = BookingModel;
   }
 
   /**SPA*/
@@ -67,6 +76,7 @@ class PetService {
   }
 
   // Egasi o'z pet'ini yangilaydi. input controller'da whitelist qilingan (petCareNotes, petVaccinations, ownerId, petStatus YO'Q).
+  // petGender: null -> maydon o'chiriladi ($unset).
   // runValidators: true -> yangilashda ham enum/min tekshiriladi. Noto'g'ri qiymat bo'lsa 400, pet topilmasa 404.
   // Rasm almashtirilgan bo'lsa, yangilash muvaffaqiyatli bo'lgandan keyin eski fayl o'chiriladi.
   public async updatePet(member: Member, input: PetUpdateInput): Promise<Pet> {
@@ -74,13 +84,22 @@ class PetService {
     const id = this.shapePetId(input._id);
     const { _id, ...updateData } = input;
 
+    // Tozalanadigan maydonlar: null kelsa $unset (masalan petGender: null -> jinsi ko'rsatilmagan).
+    // Boshqa noto'g'ri qiymatlar (enum'da yo'q) $set ga tushadi va runValidators ularni 400 bilan rad etadi.
+    const update: T = { $set: {} };
+    for (const [key, value] of Object.entries(updateData)) {
+      if (value === null && CLEARABLE_PET_FIELDS.includes(key)) {
+        update.$unset = { ...(update.$unset ?? {}), [key]: "" };
+      } else update.$set[key] = value;
+    }
+
     let before;
     try {
       // new: false -> yangilashdan OLDINGI hujjat qaytadi (eski rasm yo'lini aniq bilish uchun).
       before = await this.petModel
         .findOneAndUpdate(
           { _id: id, ownerId: ownerId, petStatus: PetStatus.ACTIVE },
-          { $set: updateData },
+          update,
           { new: false, runValidators: true },
         )
         .lean<Pet>()
@@ -101,9 +120,27 @@ class PetService {
 
   // Soft delete: bazadan o'chirilmaydi, petStatus = DELETE qilinadi (bron tarixi saqlanib qolishi uchun).
   // Faqat egasining ACTIVE pet'i; aks holda 404.
+  // Pet'ning hali tugamagan (endAt > hozir) aktiv bronlari (ACTIVE_BOOKING_STATUSES: BOOKED, CHECKED_IN) bo'lsa 409 —
+  // avval ularni bekor qilish kerak. O'tib ketgan yoki yakunlangan (DONE, CANCELLED, NO_SHOW) bronlar to'sqinlik qilmaydi.
   public async removePet(member: Member, petId: string): Promise<Pet> {
     const ownerId = shapeIntoMongooseObjectId(member._id);
     const id = this.shapePetId(petId);
+
+    // Avval egalik tekshiriladi: boshqaning pet'i haqida (bronlari bormi) hech narsa oshkor qilinmaydi -> 404.
+    const pet = await this.petModel
+      .exists({ _id: id, ownerId: ownerId, petStatus: PetStatus.ACTIVE })
+      .exec();
+    if (!pet) throw new Errors(HttpCode.NOT_FOUND, Message.PET_NOT_FOUND);
+
+    const upcoming = await this.bookingModel
+      .exists({
+        petId: id,
+        bookingStatus: { $in: ACTIVE_BOOKING_STATUSES },
+        endAt: { $gt: new Date() },
+      })
+      .exec();
+    if (upcoming)
+      throw new Errors(HttpCode.CONFLICT, Message.PET_HAS_UPCOMING_BOOKINGS);
 
     const result = await this.petModel
       .findOneAndUpdate(

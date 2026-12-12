@@ -41,7 +41,6 @@ class AuthService {
       token,
       this.secretToken,
     )) as Member;
-    console.log(`--------[AUTH] memberNck: ${result.memberNick} ----`);
     return result;
   }
 }

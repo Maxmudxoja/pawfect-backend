@@ -24,6 +24,33 @@ export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   [BookingStatus.NO_SHOW]: [],
 };
 
+// Hali yakunlanmagan (aktiv) statuslar: BOOKING_TRANSITIONS da keyingi o'tishi bor bo'lganlar (hozir BOOKED, CHECKED_IN).
+// Jadval o'zgarsa ro'yxat avtomatik moslashadi.
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = (
+  Object.keys(BOOKING_TRANSITIONS) as BookingStatus[]
+).filter((status) => BOOKING_TRANSITIONS[status].length > 0);
+
+// O'tgan (yakunlangan, lekin bekor qilinmagan) statuslar: keyingi o'tishi yo'q, CANCELLED dan tashqari (hozir DONE, NO_SHOW).
+export const PAST_BOOKING_STATUSES: BookingStatus[] = (
+  Object.keys(BOOKING_TRANSITIONS) as BookingStatus[]
+).filter(
+  (status) =>
+    BOOKING_TRANSITIONS[status].length === 0 &&
+    status !== BookingStatus.CANCELLED,
+);
+
+// GET /booking/my?scope= qiymatlari (URL parametri bo'lgani uchun kichik harfda):
+//   upcoming  -> ACTIVE_BOOKING_STATUSES, eng yaqini tepada (startAt o'suvchi)
+//   past      -> PAST_BOOKING_STATUSES, eng yangisi tepada (startAt kamayuvchi)
+//   cancelled -> CANCELLED, eng yangisi tepada
+export const BOOKING_SCOPES = ["upcoming", "past", "cancelled"] as const;
+export type BookingScope = (typeof BOOKING_SCOPES)[number];
+export const BOOKING_SCOPE_STATUSES: Record<BookingScope, BookingStatus[]> = {
+  upcoming: ACTIVE_BOOKING_STATUSES,
+  past: PAST_BOOKING_STATUSES,
+  cancelled: [BookingStatus.CANCELLED],
+};
+
 // Jadval qadami: hamma vaqtlar 30 daqiqalik bo'laklarga bo'linadi (10:00, 10:30, 11:00 ...).
 export const SLOT_MINUTES = 30;
 

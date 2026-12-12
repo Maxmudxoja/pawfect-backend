@@ -49,7 +49,7 @@ export interface PetUpdateInput {
   petName?: string;
   petBreed?: string;
   petSize?: PetSize;
-  petGender?: PetGender;
+  petGender?: PetGender | null; // null -> maydon tozalanadi ($unset)
   petNeutered?: boolean;
   petBirthDate?: Date;
   petWeightKg?: number;

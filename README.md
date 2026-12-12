@@ -45,7 +45,7 @@ Pawfect는 반려동물 용품 쇼핑몰과 미용 예약을 하나로 묶은 �
 - `bookingCleanup` every 10 minutes: auto no-show, broken booking cleanup, orphan slot cleanup
 - `dailyReminders` at 09:00 KST: vaccination due within 7 days, tomorrow's bookings
 - Idempotent notification writes (unique key + upsert), kept for 90 days (TTL index)
-- `GET /notification/my` and `POST /notification/read` (single or all)
+- `GET /notification/my`, `GET /notification/unread-count`, `POST /notification/read` (single or all) and `POST /notification/read-all`
 
 ## Architecture
 
@@ -164,7 +164,7 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/member/restaurant` | none | Shop (admin) public profile |
+| GET | `/member/shop` | none | Shop (admin) public profile |
 | POST | `/member/signup` | none | Sign up, sets the auth cookie |
 | POST | `/member/login` | none | Log in, sets the auth cookie |
 | POST | `/member/logout` | user | Clear the auth cookie |
@@ -179,18 +179,20 @@ Auth: **none** = public, **user** = JWT cookie (`ACTIVE` member), **optional** =
 | POST | `/pet/create` | user | Add a pet (multipart `petImage`) |
 | GET | `/pet/my` | user | My pets |
 | GET | `/pet/:id` | user | Pet detail |
-| POST | `/pet/update` | user | Update a pet |
-| POST | `/pet/delete` | user | Soft delete a pet |
+| POST | `/pet/update` | user | Update a pet. `petGender: null` clears the gender; other values outside the enum return 400 |
+| POST | `/pet/delete` | user | Soft delete a pet. 409 if it still has upcoming `BOOKED` / `CHECKED_IN` bookings (cancel them first); past bookings do not block |
 | POST | `/pet/vaccination/add` | user | Add a vaccination record |
 | GET | `/service/all` | none | Grooming services |
 | GET | `/service/:id` | optional | Service detail |
 | GET | `/groomer/all` | none | Groomers |
 | GET | `/booking/availability` | user | Free start times (`serviceId`, `petId`, `date`, optional `groomerId`) |
 | POST | `/booking/create` | user | Book a slot |
-| GET | `/booking/my` | user | My bookings |
+| GET | `/booking/my` | user | My bookings (`page`, `limit`; filter by `bookingStatus` **or** `scope`: `upcoming` = `BOOKED` / `CHECKED_IN`, nearest first; `past` = `DONE` / `NO_SHOW`, newest first; `cancelled`, newest first). Both filters together or an unknown value return 400 |
 | POST | `/booking/cancel` | user | Cancel my booking |
 | GET | `/notification/my` | user | My notifications (`isRead`, `page`, `limit`) |
+| GET | `/notification/unread-count` | user | Number of my unread notifications: `{ count }` |
 | POST | `/notification/read` | user | Mark one (`notificationId`) or all (`all: true`) as read |
+| POST | `/notification/read-all` | user | Mark all my unread notifications as read; returns `{ modifiedCount }` |
 
 ### Admin (`router-admin.ts`, prefix `/admin`)
 
@@ -240,7 +242,19 @@ npm run start:dev    # dev server with nodemon
 
 - Create the shop admin at `http://localhost:3003/admin/signup` (port = `PORT` in `.env`; only one shop account can exist).
 - `npm run jobs:run` runs both jobs once and prints the result; `npm run jobs:run -- cleanup` or `-- daily` runs one.
-- `npm run reset:test` lists test data that would be removed (dry run); `npm run reset:test -- --yes` removes it. Real users, the real admin, products, services and groomers are not touched.
+- `npm run reset:test` lists test data that would be removed (dry run); `npm run reset:test -- --yes` removes it. Test users are recognised by nickname: `petA`, `petB`, `svc`, `bkA`, `bkB` or `pftest` (frontend tests) followed by digits. Add `--skip-prefix pftest` (repeatable or comma-separated) to keep users with that prefix, e.g. while frontend tests are running; an unknown prefix stops the script before anything is deleted. Real users, the real admin, products, services and groomers are not touched.
+
+### Demo data
+
+```bash
+npm run seed:demo            # dry run: shows what would be created
+npm run seed:demo -- --yes   # writes the demo data (run `npm run seed` first)
+npm run seed:demo -- --reset --yes   # deletes all data of the demo members and recreates the demo from scratch
+```
+
+Fills the shop with realistic portfolio data: 20 products from fictional brands (Mungmung Farm, Nyang Club, Hanu Pet Kitchen, Seoul Tail, Pawfect Lab) across all 5 categories, 15 members with 22 pets (vaccinations, some due soon), past orders and finished grooming visits with groomer notes, product views and a few upcoming bookings. History goes through the real services, so stock, points and pet care notes follow the same rules as the app (points are never written by hand). The script is idempotent and does not touch existing users or the admin; `reset:test` never removes demo members. With `--reset` (dry run without `--yes`) it first removes the demo members' pets, orders, bookings, views and notifications; demo products are kept, and the deleted orders and views are given back to their stock and view counters.
+
+**Demo account:** `demo` / `demo1234` (every demo member uses the same password). Photos are from Unsplash; see [docs/CREDITS.md](docs/CREDITS.md).
 
 Production build:
 
@@ -264,7 +278,7 @@ src/
 ├── models/              # services (business logic)
 ├── schema/              # Mongoose schemas and indexes
 ├── jobs/                # cron jobs: bookingCleanup, dailyReminders, runner
-├── scripts/             # runJobs, resetTestData, copyAssets (build)
+├── scripts/             # seedDemo + demoData, resetTestData, runJobs, copyAssets (build)
 ├── libs/
 │   ├── enums/           # statuses, transitions, constants
 │   ├── types/           # TypeScript types
@@ -273,7 +287,10 @@ src/
 │   └── Errors.ts
 ├── views/               # EJS admin pages
 └── public/              # admin CSS, JS, images
+assets/demo/             # demo product, pet and avatar photos (WebP) used by seed:demo
 docs/ER_MODEL.md         # data model, indexes, booking/order/job flows
+docs/CREDITS.md          # photographers and Unsplash links for the demo photos
+docs/screenshots/        # admin panel screenshots
 ```
 
 ## Production notes
@@ -285,7 +302,6 @@ docs/ER_MODEL.md         # data model, indexes, booking/order/job flows
 ## Roadmap
 
 - `pawfect-react` frontend (React SPA)
-- Admin panel redesign
 - Toss Payments integration
 - Multilingual support
 

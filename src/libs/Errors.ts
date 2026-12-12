@@ -33,7 +33,7 @@ export enum Message {
 
   // Member (auth) ga oid xabarlar.
   NO_MEMBER_NICK = "No member with this nickname !",
-  BLOCKED_USER = "You have been blocked, Contact restaurant",
+  BLOCKED_USER = "You have been blocked, please contact the shop !",
   USED_NICK_PHONE = "This nickname or phone number is already used !",
   WRONG_PASSWORD = "Wrong password inserted , please try again !",
   NOT_AUTHENTICATED = "You are not logged in !",
@@ -78,6 +78,7 @@ export enum Message {
 
   // Pet (hayvon kartasi) ga oid xabarlar.
   PET_NOT_FOUND = "Pet not found !",
+  PET_HAS_UPCOMING_BOOKINGS = "This pet has upcoming bookings. Cancel them first.",
   NOTIFICATION_NOT_FOUND = "Notification not found !",
   INVALID_DATE = "Invalid date !",
   VACCINE_NAME_REQUIRED = "Vaccine name is required !",

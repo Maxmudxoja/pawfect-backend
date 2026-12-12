@@ -2,7 +2,7 @@
 // yuqoridan pastga ketma-ket o'tadi: static -> body parse -> cookie -> log -> session -> views -> router.
 import cors from "cors";
 import express from "express";
-import path, { dirname } from "path";
+import path from "path";
 import router from "./router";
 import routerAdmin from "./router-admin";
 import morgan from "morgan";

@@ -1,4 +1,4 @@
-// RESTAURANT CONTROLLER (Admin / BSSR): EJS sahifalarni render qiladi, session orqali admin auth'ni boshqaradi.
+// RESTAURANT CONTROLLER (Admin / BSSR, do'kon admini — SHOP; fayl va nom Burak'dan qolgan): EJS sahifalarni render qiladi, session orqali admin auth'ni boshqaradi.
 // Xato bo'lsa: sahifa xato toast bilan qayta render qilinadi yoki ?toast= kaliti bilan redirect (alert() ishlatilmaydi);
 // axios so'rovlari JSON oladi.
 import { NextFunction, Request, Response } from "express";
@@ -247,7 +247,7 @@ restaurantController.verifyRestaurant = (
   res: Response,
   next: NextFunction,
 ) => {
-  console.log("Verify Restaurant");
+  console.log("Verify Shop admin");
 
   if (req.session?.member?.memberType === MemberType.SHOP) {
     req.member = req.session.member;

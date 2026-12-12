@@ -15,9 +15,9 @@ import bookingController from "./controllers/booking_controller";
 import notificationController from "./controllers/notification_controller";
 
 /** MEMBER */
-// router objectiga GET /member/restaurant so'rovi kelsa memberController.getRestaurant ishga tushadi:
-// u memberService orqali restoran ma'lumotini bazadan oladi va JSON qaytaradi. Login kerak emas.
-router.get("/member/restaurant", memberController.getRestaurant);
+// GET /member/shop kelsa memberController.getShop ishga tushadi: memberService orqali do'kon (SHOP admin)
+// ommaviy profilini bazadan oladi va JSON qaytaradi. Login kerak emas.
+router.get("/member/shop", memberController.getShop);
 // POST /member/login kelsa memberController.login ishga tushadi: req.body dan nick/parolni oladi,
 // memberService.login tekshiradi, authService token yaratadi, uni "accessToken" cookie'ga yozadi va member + tokenni qaytaradi.
 router.post(`/member/login`, memberController.login);
@@ -181,9 +181,10 @@ router.post(
   bookingController.createBooking,
 );
 
-// GET /booking/my kelsa verifyAuth userni tekshiradi, keyin getMyBookings req.query dagi bookingStatus, page, limit bo'yicha
-// faqat shu userning bronlarini petData, serviceData, groomerData ($lookup) bilan qaytaradi.
-// BOOKED / CHECKED_IN -> eng yaqini tepada, qolganlari -> eng yangisi tepada.
+// GET /booking/my kelsa verifyAuth userni tekshiradi, keyin getMyBookings req.query dagi bookingStatus YOKI scope
+// (upcoming | past | cancelled; ikkalasi birga -> 400), page, limit bo'yicha faqat shu userning bronlarini
+// petData, serviceData, groomerData ($lookup) bilan qaytaradi.
+// BOOKED / CHECKED_IN (scope=upcoming) -> eng yaqini tepada, qolganlari -> eng yangisi tepada.
 router.get(
   "/booking/my",
   memberController.verifyAuth,
@@ -209,12 +210,28 @@ router.get(
   notificationController.getMyNotifications,
 );
 
+// GET /notification/unread-count kelsa verifyAuth userni tekshiradi (token yo'q -> 401), keyin getUnreadCount
+// faqat shu userning o'qilmagan (isRead: false) bildirishnomalari sonini { count } ko'rinishida qaytaradi (masalan qo'ng'iroqcha belgisi uchun).
+router.get(
+  "/notification/unread-count",
+  memberController.verifyAuth,
+  notificationController.getUnreadCount,
+);
+
 // POST /notification/read kelsa verifyAuth userni tekshiradi, keyin readNotification body'dagi { notificationId } ni
 // yoki { all: true } bo'lsa shu userning barcha o'qilmagan bildirishnomalarini isRead = true qiladi.
 router.post(
   "/notification/read",
   memberController.verifyAuth,
   notificationController.readNotification,
+);
+
+// POST /notification/read-all kelsa verifyAuth userni tekshiradi, keyin readAllNotifications faqat shu userning
+// barcha o'qilmagan bildirishnomalarini isRead = true qiladi va { modifiedCount } qaytaradi.
+router.post(
+  "/notification/read-all",
+  memberController.verifyAuth,
+  notificationController.readAllNotifications,
 );
 
 export default router;

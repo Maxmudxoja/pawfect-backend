@@ -26,15 +26,15 @@ class MemberService {
 
   /**SPA*/
 
-  // Bazadan memberType = RESTAURANT bo'lgan yagona restoranni topadi. Topilmasa 404.
-  public async getRestaurant(): Promise<Member> {
+  // Bazadan memberType = SHOP bo'lgan yagona do'kon akkauntini topadi (GET /member/shop). Topilmasa 404.
+  public async getShop(): Promise<Member> {
     const result = await this.memberModel
       .findOne({
         memberType: MemberType.SHOP,
       })
       .exec();
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
+    return result as unknown as Member;
   }
 
   // SPA signup: parolni bcrypt bilan hash qiladi, yangi member yaratadi,
@@ -86,7 +86,7 @@ class MemberService {
       throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD);
     }
 
-    return await this.memberModel.findById(member._id).lean().exec();
+    return (await this.memberModel.findById(member._id).lean().exec()) as unknown as Member;
   }
 
   // Auth middleware'lari uchun: id bo'yicha FAQAT ACTIVE member'ni kerakli maydonlar bilan oladi (parolsiz).
@@ -110,7 +110,7 @@ class MemberService {
       .exec();
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
+    return result as unknown as Member;
   }
 
   // Login bo'lgan member O'Z profilini yangilaydi (input controller'da whitelist qilingan). Qidiruv: o'z _id si va ACTIVE status —
@@ -161,14 +161,14 @@ class MemberService {
       .exec();
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
+    return result as unknown as Member[];
   }
 
   // OrderService chaqiradi: ACTIVE USER ning memberPoints ini $inc bilan `point` ga oshiradi.
   public async addUserPoint(member: Member, point: number): Promise<Member> {
     const memberId = shapeIntoMongooseObjectId(member._id);
 
-    return await this.memberModel
+    const result = await this.memberModel
       .findOneAndUpdate(
         {
           _id: memberId,
@@ -179,6 +179,7 @@ class MemberService {
         { new: true },
       )
       .exec();
+    return result as unknown as Member;
   }
 
   /**SSR*/
@@ -255,7 +256,7 @@ class MemberService {
 
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
-    return result;
+    return result as unknown as Member[];
   }
 
   // Admin tanlagan userning FAQAT memberStatus ini o'zgartiradi (ACTIVE / BLOCK, controller'da tekshirilgan).
